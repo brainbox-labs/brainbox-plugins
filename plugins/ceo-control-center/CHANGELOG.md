@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.6
+
+Sweep split into focused shifts; notes ride on the task call (feedback #218). Needs the cc backend with `cc_add_tasks` `notes`.
+
+- Sweep files each source's tasks and its Granola/Gmail notes in one `cc_add_tasks` call (`notes`); notes go to the brain unless `keep:false`. The separate feed step is gone (it was skipped most nights).
+- New `reading` skill: daily sources, reading summaries, weekly competitor watch (moved out of the sweep).
+- `agents` skill now also writes the Gmail drafts the user owes (moved out of the sweep).
+- The sweep hands off to `reading`, then `agents`, so the nightly routine is unchanged. Sweep: 2,647 → ~1,750 words.
+
 ## 0.5.0
 
 Agents as team members (named agents with lanes and a BrainBox playbook).
