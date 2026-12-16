@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+Wiki tools take `pageId` only: the old `id` alias is retiring. `brain-recall` and `brain-dream` now say to pass an entry's `id` as `pageId` to `save_wiki_page` and `get_wiki_page`, including with `mode: "append"`.
+
 ## 0.3.0
 
 Two skills for agent memory, after Anthropic's "Components of agent memory": `brain-memory` (what to remember and where: traces as the transcript, learnings, one wiki page per subject, personal pages; read `get_index` first; keep the injected layer small) and `brain-dream` (a scheduled pass that verifies learnings and wiki claims against traces, merges duplicates, adds links, retires contradicted learnings, archives duplicate pages when `archive_wiki_page` is available, and logs each run). Backlinks, the `get_index` wiki section and `archive_wiki_page` depend on org settings; the skills degrade without them.
