@@ -12,7 +12,7 @@ A Claude Code plugin marketplace from BrainBox Labs.
 Claude Code:
 
 ```
-/plugin marketplace add brainbox-labs/control-center-plugin
+/plugin marketplace add brainbox-labs/brainbox-plugins
 /plugin install ceo-control-center@brainbox
 /plugin install brain@brainbox
 ```
@@ -20,7 +20,7 @@ Claude Code:
 Codex (`brain` only; same skills and MCP server):
 
 ```
-codex plugin marketplace add brainbox-labs/control-center-plugin
+codex plugin marketplace add brainbox-labs/brainbox-plugins
 codex plugin add brain@brainbox
 codex mcp login brainbox
 ```

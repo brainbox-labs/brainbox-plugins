@@ -19,8 +19,8 @@ Zero items is a good result. The plugin never invents work to look busy.
 
 ## Install
 
-- **Claude Code:** `/plugin marketplace add brainbox-labs/control-center-plugin`, then `/plugin install ceo-control-center@brainbox`.
-  To try a local copy: `claude --plugin-dir ./control-center-plugin`.
+- **Claude Code:** `/plugin marketplace add brainbox-labs/brainbox-plugins`, then `/plugin install ceo-control-center@brainbox`.
+  To try a local copy: `claude --plugin-dir ./brainbox-plugins`.
 - **Cowork:** Customize > Plugins, then add CEO Command Center by BrainBox.
 
 - **Claude on the web, desktop and mobile:** Customize > Plugins, add CEO Command Center by BrainBox,
