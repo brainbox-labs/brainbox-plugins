@@ -21,7 +21,7 @@ Agents as team members (named agents with lanes and a BrainBox playbook).
 Renamed and moved into the `brainbox` marketplace. No behaviour change.
 
 - Plugin renamed `brainbox-ceo` to `ceo-control-center`; commands are now `/ceo-control-center:sweep`, `brief`, `setup`.
-- Install: `/plugin marketplace add brainbox-labs/control-center-plugin`, then `/plugin install ceo-control-center@brainbox`.
+- Install: `/plugin marketplace add brainbox-labs/brainbox-plugins`, then `/plugin install ceo-control-center@brainbox`.
 - The MCP server and connector name (`brainbox-ceo`) and the `cc_*` tools are unchanged.
 
 ## 0.3.0

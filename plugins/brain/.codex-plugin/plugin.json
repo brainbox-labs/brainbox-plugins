@@ -7,7 +7,7 @@
     "email": "gaurav@brainbox-ai.app"
   },
   "homepage": "https://brainbox-ai.app/",
-  "repository": "https://github.com/brainbox-labs/control-center-plugin",
+  "repository": "https://github.com/brainbox-labs/brainbox-plugins",
   "license": "MIT",
   "keywords": ["brainbox", "brain", "knowledge", "domain-model", "mcp", "recall", "ingest", "setup", "workflows", "cli"],
   "skills": "./skills/",

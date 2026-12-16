@@ -20,7 +20,7 @@ npx -y @brainbox-labs/cli@latest init --json
 `--json` returns `{signedIn, project, plugin, nextSteps[]}` where `plugin` is `installed`, `no-claude`, `failed` or `skipped`. Follow `nextSteps` in order. If `plugin` is `no-claude` or `failed`, show the user the manual install lines:
 
 ```
-/plugin marketplace add brainbox-labs/control-center-plugin
+/plugin marketplace add brainbox-labs/brainbox-plugins
 /plugin install brain@brainbox
 ```
 
