@@ -83,9 +83,9 @@ Wiki pages are synthesized narrative (entity briefs and observed patterns) writt
 
 | Tool | When to use |
 |---|---|
-| `recall_wiki` | Instance-shaped questions ("what is happening with Acme"). Filter by `entity`, `kind` (e.g. `"entity-brief"`, `"synthesis"`), or `tag`. Pass `q` for free-text search. Returns a bare array of entries with a body excerpt; each entry's `id` field (not `pageId`) is what `get_wiki_page` expects. With `q`, entries may carry `matchedPassage` (`headingPath` + `text`): read it before fetching the whole page. |
+| `recall_wiki` | Instance-shaped questions ("what is happening with Acme"). Filter by `entity`, `kind` (e.g. `"entity-brief"`, `"synthesis"`), or `tag`. Pass `q` for free-text search. Returns a bare array of entries with a body excerpt; pass an entry's `id` as `pageId` to `get_wiki_page`. With `q`, entries may carry `matchedPassage` (`headingPath` + `text`): read it before fetching the whole page. |
 | `get_wiki_page` | Full body of a specific page when the excerpt isn't enough. |
-| `save_wiki_page` | File new synthesis. Search `recall_wiki` first and reuse an existing page's id (from `save_wiki_page`'s own `pageId` field) to update it rather than creating a duplicate. To add to a page without re-sending it, pass `mode: "append"` with `id` and `body`. |
+| `save_wiki_page` | File new synthesis. Search `recall_wiki` first and pass the entry's `id` as `pageId` to update that page rather than creating a duplicate. To add to a page without re-sending it, pass `mode: "append"` with `pageId` and `body`. |
 
 Docs synced from a folder (`brain-ingest`, Sync) live under a wiki namespace, so scope `recall_wiki` and `list_wiki_pages` by that namespace when the question is about one docs folder.
 
