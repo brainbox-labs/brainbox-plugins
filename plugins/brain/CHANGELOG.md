@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0
+
+New skill `brain-knowledge-prep`: turns a customer's messy export into a clean, signed-off folder that `brain-ingest` can load. It inventories the files, finds duplicates, facts that differ between files, format problems, name variants and sensitive data, fixes the safe ones, asks the customer at most five questions (each with a default; no default when the sources carry no like-for-like date), routes every file (base, tenant or excluded), writes a manifest, and stops for sign-off before any upload. It needs CLI 0.22.5 or later to load spreadsheets from a folder. `brain-ingest`: sync reads xlsx, csv and tsv from CLI 0.22.5 (older CLIs ignore them without warning), `brainbox sync` takes `--project <id>` and not `--tenant`, and the path table points messy customer exports at `brain-knowledge-prep`.
+
 ## 0.3.0
 
 Two skills for agent memory, after Anthropic's "Components of agent memory": `brain-memory` (what to remember and where: traces as the transcript, learnings, one wiki page per subject, personal pages; read `get_index` first; keep the injected layer small) and `brain-dream` (a scheduled pass that verifies learnings and wiki claims against traces, merges duplicates, adds links, retires contradicted learnings, archives duplicate pages when `archive_wiki_page` is available, and logs each run). Backlinks, the `get_index` wiki section and `archive_wiki_page` depend on org settings; the skills degrade without them.
