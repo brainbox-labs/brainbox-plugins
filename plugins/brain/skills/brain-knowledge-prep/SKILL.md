@@ -20,12 +20,12 @@ Turn a customer's raw export into a clean folder that `brain-ingest` can load, w
 You have no prep command. Use what is there:
 
 - `find`, `file`, `shasum -a 256` for the inventory and duplicate hashes.
-- `brainbox --version` first. Use 0.22.3 or later (`brain-upgrade`); older CLIs read spreadsheets differently.
-- `brainbox collect files <paths>` turns docx, pdf, html and md into markdown, locally, with no login. It needs an empty `.brainbox/` folder in the current directory: use a scratch folder, not the export. **It does not convert xlsx**: the output file starts with `PK` and is raw bytes. Check for that. To read a spreadsheet, install `@brainbox-labs/doc-convert` (the converter the CLI bundles) into the work folder and call `convert()` from a short script, or use Python. Keep the script in `<out>/prep/scripts/`.
+- `brainbox --version` first. Use 0.22.5 or later (`brain-upgrade`); older CLIs cannot read or load spreadsheets.
+- `brainbox collect files <paths>` turns docx, pdf, html, md, xlsx, csv and tsv into markdown, locally, with no login. It needs an empty `.brainbox/` folder in the current directory: use a scratch folder, not the export.
 - `brainbox sync <folder> --dry-run --json` sends nothing and lists what would be added, changed or deleted. It is the routing preview in step 7.
 - For anything repeatable (unpivot a sheet, merge two tables, convert dates), write a short script in `<out>/prep/scripts/` and run it. Do not edit data by hand: the script is what makes a re-run give the same folder.
 
-Write each clean table once, as CSV. **Folder `brainbox sync` reads spreadsheets (xlsx, csv, tsv) only with CLI >= 0.22.5.** Before that it reads only md, markdown, txt, html, htm, pdf and docx, and it ignores csv, xlsx and tsv silently: they are missing from the dry-run result and nothing warns (seen on 0.22.3). Check `brainbox --version` before step 7; on an older CLI, stop at the dry-run and tell the user the tables cannot be loaded yet. Do not convert tables to markdown as a workaround. Images, video and audio are skipped, so they are never knowledge.
+Write each clean table once, as CSV. **Folder `brainbox sync` reads spreadsheets (xlsx, csv, tsv) only with CLI >= 0.22.5.** Older CLIs read only md, markdown, txt, html, htm, pdf and docx, and ignore csv, xlsx and tsv silently: they are missing from the dry-run result and nothing warns. Do not convert tables to markdown as a workaround. Images, video and audio are skipped, so they are never knowledge.
 
 ## Folder layout
 
@@ -139,5 +139,4 @@ Keep `prep/plan.json` (table meaning, field names, aliases, routes), `prep/answe
 - Offering a "newest wins" default when the two dates are not the same kind of date.
 - Routing a customer's pricing to `base` because it looks generic.
 - Saving 1:1 notes as the page of the person they are about.
-- Trusting `brainbox collect files` on a spreadsheet without checking the output is text.
 - Pasting customer names, file names or values into an issue, PR or commit.

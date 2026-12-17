@@ -137,7 +137,7 @@ brainbox repo meta approve                         # only after user review
 
 Other options: `--profile-data[=full]` adds column statistics (derived stats, not raw rows; `full` also sends up to 50 distinct values per column, so check `brainbox profile preview` first if a column may hold PII). `brainbox meta ingest mcp <url>` stages an MCP server.
 
-**Customer tenants:** commands that resolve org/project accept `--tenant <name>` instead of `--project <name>`. Use it when the user gives a tenant name: tenant overlay projects are named "<tenant name> - Tenant Overlay", so `--project` with the tenant name would silently create an empty orphan project. `--tenant` matches the exact tenant name and fails if none exists. `brainbox sync` is the exception: it does not take `--tenant`; target the tenant's project with `--project <id>`.
+**Customer tenants:** commands that resolve org/project accept `--tenant <name>` instead of `--project <name>`. Use it when the user gives a tenant name: tenant overlay projects are named "<tenant name> - Tenant Overlay", so `--project` with the tenant name would silently create an empty orphan project. `--tenant` matches the exact tenant name and fails if none exists. `sync`, `prune` and `ingest` are the exceptions: they reject `--tenant`; a tenant is a project, so pass `--project <tenant project id>`.
 
 Rerun any command with `--verbose` for full HTTP logs (the Authorization header is always redacted).
 
