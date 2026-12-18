@@ -17,7 +17,7 @@ Goal: all of the company's context, organized properly in the base and tenant br
 
 ## Flow
 
-All state lives in one file, `<out>/manifest.json`, one row per source file. You and the user edit only the manifest; `scripts/prep.py` (Python 3, standard library) does everything else. The manifest is never uploaded. Run the script with `python3 -I`; every command prints JSON.
+All state lives in one file, `<out>/manifest.json`, one row per source file. You and the user edit only the manifest; `scripts/prep.py` (Python 3, standard library) does everything else. The manifest is never uploaded. `scripts/` is next to this SKILL.md: call it by its absolute path (`python3 -I <skill folder>/scripts/prep.py`), never relative to the current folder. Every command prints JSON.
 
 ### 1. Look at the folder (file level)
 
