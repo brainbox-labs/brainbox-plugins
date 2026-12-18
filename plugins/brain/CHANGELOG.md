@@ -4,6 +4,10 @@
 
 New skill `brain-knowledge-prep`: sorts a folder of company files into the customer's shared base brain, with optional isolated tenant brains per location or end customer (base by default), and stops for approval before any upload. A bundled script (`scripts/prep.py`: inventory, signals, approve, build, verify) does the deterministic work: duplicates by hash, junk, media, complex spreadsheets, PII scan, the build and 16 verify checks. The model only proposes base or a tenant and confirms personal notes; the user decides what goes in, how each PII type is handled, and whether to reorganize (offered only when the script finds a reorg signal). It needs CLI 0.22.5 or later to load spreadsheets from a folder. `brain-ingest`: sync reads xlsx, csv and tsv from CLI 0.22.5 (older CLIs ignore them without warning), `brainbox sync` takes `--project <id>` and not `--tenant`, and the path table points messy customer exports at `brain-knowledge-prep`.
 
+## 0.3.1
+
+Wiki tools take `pageId` only: the old `id` alias is retiring. `brain-recall` and `brain-dream` now say to pass an entry's `id` as `pageId` to `save_wiki_page` and `get_wiki_page`, including with `mode: "append"`.
+
 ## 0.3.0
 
 Two skills for agent memory, after Anthropic's "Components of agent memory": `brain-memory` (what to remember and where: traces as the transcript, learnings, one wiki page per subject, personal pages; read `get_index` first; keep the injected layer small) and `brain-dream` (a scheduled pass that verifies learnings and wiki claims against traces, merges duplicates, adds links, retires contradicted learnings, archives duplicate pages when `archive_wiki_page` is available, and logs each run). Backlinks, the `get_index` wiki section and `archive_wiki_page` depend on org settings; the skills degrade without them.

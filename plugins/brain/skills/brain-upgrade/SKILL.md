@@ -34,7 +34,7 @@ Tell the user to run, in a terminal:
 claude plugin update brain@brainbox
 ```
 
-or `/plugin update` inside a Claude Code session. If the plugin is not installed yet: `/plugin marketplace add brainbox-labs/control-center-plugin`, then `/plugin install brain@brainbox`.
+or `/plugin update` inside a Claude Code session. If the plugin is not installed yet: `/plugin marketplace add brainbox-labs/brainbox-plugins`, then `/plugin install brain@brainbox`.
 
 The update takes effect after a restart of Claude Code or `/reload-plugins`. Say so clearly; the current session keeps the old skills until then.
 

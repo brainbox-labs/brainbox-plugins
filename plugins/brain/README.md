@@ -5,7 +5,7 @@ Ask your company's BrainBox brain from Claude: domain model (concepts, terms, ru
 ## Install
 
 ```
-/plugin marketplace add brainbox-labs/control-center-plugin
+/plugin marketplace add brainbox-labs/brainbox-plugins
 /plugin install brain@brainbox
 ```
 
