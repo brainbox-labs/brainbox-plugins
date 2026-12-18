@@ -16,7 +16,7 @@ Ask your company's BrainBox brain from Claude: domain model (concepts, terms, ru
   - `brain-setup`: first-time setup in about 2 minutes (`npx -y @brainbox-labs/cli@latest init`)
   - `brain-recall`: how to route a question (list projects, read the index, then traces, wiki, domain model or data tools) and compose a grounded answer
   - `brain-ingest`: ingest a Postgres, Trino or Athena database, SQL files or documents with one `brainbox ingest <source>`
-  - `brain-knowledge-prep`: clean a customer's messy data export (duplicates, conflicting values, sensitive notes) into a signed-off folder, with at most five questions, before it goes to `brain-ingest`
+  - `brain-knowledge-prep`: sort a folder of company files into the base and tenant brains (duplicates, junk, PII, complex sheets flagged by a script; the user decides), verify the result, then hand off to `brain-ingest`
   - `brain-workflow`: run a business workflow end-to-end against local data through the local dev server
   - `brain-score`: a repeatable quality report on the brain
   - `brain-status`: a quick health snapshot (CLI, sign-in, project, active layer)

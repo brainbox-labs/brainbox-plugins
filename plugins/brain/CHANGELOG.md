@@ -2,7 +2,7 @@
 
 ## 0.4.0
 
-New skill `brain-knowledge-prep`: turns a customer's messy export into a clean, signed-off folder that `brain-ingest` can load. It inventories the files, finds duplicates, facts that differ between files, format problems, name variants and sensitive data, fixes the safe ones, asks the customer at most five questions (each with a default; no default when the sources carry no like-for-like date), routes every file (base, tenant or excluded), writes a manifest, and stops for sign-off before any upload. It needs CLI 0.22.5 or later to load spreadsheets from a folder. `brain-ingest`: sync reads xlsx, csv and tsv from CLI 0.22.5 (older CLIs ignore them without warning), `brainbox sync` takes `--project <id>` and not `--tenant`, and the path table points messy customer exports at `brain-knowledge-prep`.
+New skill `brain-knowledge-prep`: sorts a folder of company files into the base brain (generic to the industry) and the tenant brain (specific to this company), and stops for approval before any upload. A bundled script (`scripts/prep.py`: inventory, approve, build, verify) does the deterministic work: duplicates by hash, junk, media, complex spreadsheets, PII scan, the build and 16 verify checks. The model only proposes base or tenant and confirms personal notes; the user decides what goes in, how each PII type is handled, and whether to reorganize (offered only when the script finds a reorg signal). It needs CLI 0.22.5 or later to load spreadsheets from a folder. `brain-ingest`: sync reads xlsx, csv and tsv from CLI 0.22.5 (older CLIs ignore them without warning), `brainbox sync` takes `--project <id>` and not `--tenant`, and the path table points messy customer exports at `brain-knowledge-prep`.
 
 ## 0.3.0
 
