@@ -5,6 +5,8 @@ inventory -> scripted decisions -> approve -> build -> verify with the real `bra
 The manifest must match golden_manifest.json (ignoring mtime and brainbox-dependent fields).
 Regenerate the golden file with UPDATE_GOLDEN=1.
 
+Two scenarios: no isolation (everything base) and two isolated tenants.
+
 Run: python3 -m unittest discover -s tests/brain-knowledge-prep -v
 """
 import json
@@ -14,11 +16,13 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import urllib.parse
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PREP = os.path.join(HERE, "..", "..", "plugins", "brain", "skills", "brain-knowledge-prep", "scripts", "prep.py")
 GOLDEN = os.path.join(HERE, "golden_manifest.json")
+GOLDEN_ISO = os.path.join(HERE, "golden_isolated.json")
 MTIME = 1700000000
 
 
@@ -58,7 +62,7 @@ def docx(paragraphs):
     ])
 
 
-def xlsx(sheets, formula=False, chart=False):
+def xlsx(sheets, chart=False, macros=False):
     """sheets: [(name, [[cell, ...], ...])]; cells are str or number."""
     parts = []
     ids = "".join(f'<sheet name="{n}" sheetId="{i + 1}" r:id="rId{i + 1}"/>' for i, (n, _) in enumerate(sheets))
@@ -83,6 +87,8 @@ def xlsx(sheets, formula=False, chart=False):
         parts.append((f"xl/worksheets/sheet{i + 1}.xml", f'<?xml version="1.0"?><worksheet xmlns="{S}"><sheetData>{xml_rows}</sheetData></worksheet>'))
     if chart:
         parts.append(("xl/charts/chart1.xml", f'<?xml version="1.0"?><c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"/>'))
+    if macros:
+        parts.append(("xl/vbaProject.bin", b"macro bytes"))
     return zip_bytes(parts)
 
 
@@ -111,6 +117,10 @@ def build_fixture(root):
         "data/stock.xlsx": xlsx([("Stock", [["item", "qty"], ["Bagel", 120], ["Croissant", 80]]),
                                  ("Suppliers", [["supplier", "city"], ["Mill One", "Springfield"], ["Dairy Two", "Shelbyville"]])]),
         "data/forecast.xlsx": xlsx([("Forecast", [["month", "sales"], ["Jan", 100], ["Total", "=SUM(B2:B2)"]])], chart=True),
+        "data/prospects.csv": "id,city\n4111111111111111,Springfield\n4012888888881881,Shelbyville\n",
+        "data/macros.xlsm": xlsx([("Sheet1", [["a", "b"], [1, 2]])], macros=True),
+        "locations/riverside/roster.md": "# Riverside Branch staff roster\n\nOpening shift: Jane and Tom. Closing shift: Priya.\n",
+        "locations/hilltop/leads.md": "# Hilltop Branch local leads\n\nThree schools and a gym asked for a quote this month.\n",
         "scans/signed-contract.pdf": NO_TEXT_PDF,
         "hr/1-1 notes - Jane.md": "# 1:1 with Jane\n\nWe talked about goals and growth for next quarter.\n",
         "hr/onboarding-form.md": ("# Onboarding form (sample)\n\nName: Jane Sample\nEmail: jane.sample@example.com\n"
@@ -134,21 +144,24 @@ def build_fixture(root):
         os.utime(p, (MTIME, MTIME))
 
 
-def apply_decisions(manifest_path):
+TENANTS = [{"name": "Riverside", "terms": ["Riverside Branch"]}, {"name": "Hilltop", "terms": ["Hilltop Branch"]}]
+
+
+def apply_decisions(manifest_path, isolate):
     """The scripted 'model + user' step: only manifest edits."""
-    with open(manifest_path) as f:
-        m = json.load(f)
+    m = jload(manifest_path)
     for r in m["files"]:
         r["summary"] = "company logo" if r["path"] == "media/logo.png" else f"fixture: {r['path'].rsplit('/', 1)[-1]}"
-        if r["path"] in ("training/onboarding-basics.docx", "bundle.zip/faq.md"):
-            r["proposed"]["dest"] = "base"
         if r["kind"] == "personal_note_candidate":
             r["personal_note"] = r["path"].startswith("hr/1-1")
+        if isolate and r["path"] == "locations/riverside/roster.md":
+            r["proposed"]["dest"] = "tenant:Riverside"
+        if isolate and r["path"] == "locations/hilltop/leads.md":
+            r["proposed"]["dest"] = "tenant:Hilltop"
     m["pii_actions"] = {"email": "keep", "phone": "redact", "date_of_birth": "redact", "home_address": "redact",
                         "card": "redact", "iban_bank": "redact", "national_id": "out"}
-    m["tenant_terms"] = ["Examplecorp", "examplecorp.example"]
-    with open(manifest_path, "w") as f:
-        json.dump(m, f, indent=2)
+    m["tenants"] = json.loads(json.dumps(TENANTS)) if isolate else []
+    jdump(m, manifest_path)
 
 
 def jload(path):
@@ -174,6 +187,10 @@ def failed(report):
     return sorted(c["id"] for c in report["checks"] if c["status"] == "fail")
 
 
+def detail(report, n):
+    return next(c["detail"] for c in report["checks"] if c["id"] == n)
+
+
 def normalized(manifest):
     m = json.loads(json.dumps(manifest))
     for k in ("approved_hash", "out_hash", "brainbox_version"):
@@ -183,109 +200,186 @@ def normalized(manifest):
     return m
 
 
+def real_dry_run(out, folder, path, skipped=None, drop=None):
+    """A dry-run JSON shaped like the real `brainbox sync --dry-run --json`: sourceKey is URL-encoded and prefixed with
+    the folder name, a CSV is <name>.csv.md, and prices.csv comes as three pages."""
+    ns = folder.rsplit("/", 1)[-1]
+    root = os.path.join(out, *folder.split("/"))
+    pages = []
+    for dp, _, fns in os.walk(root):
+        for fn in fns:
+            rel = os.path.relpath(os.path.join(dp, fn), root).replace(os.sep, "/")
+            if drop and rel == drop:
+                continue
+            if rel == "data/prices.csv":
+                pages += [f"{rel} (part {i} of 3).md" for i in (1, 2, 3)]
+            else:
+                pages.append(rel + (".md" if rel.endswith((".csv", ".tsv")) else ""))
+    added = [{"sourceKey": urllib.parse.quote(f"{ns}/{p}", safe=" ()"), "name": p} for p in sorted(pages)]
+    data = {"org": "Example Org", "project": "example", "dryRun": True, "namespace": ns, "projectMissing": True,
+            "added": added, "changed": [], "unchanged": [], "deleted": 0, "pendingDeletes": 0, "archived": 0,
+            "skippedByServer": 0, "skippedByTransform": skipped or 0}
+    jdump(data, path)
+
+
+class Pipe:
+    """One finished inventory -> decisions -> approve -> build run in its own temp folder."""
+
+    def __init__(self, isolate):
+        self.isolate = isolate
+        self.tmp = tempfile.mkdtemp(prefix="prep-test-")
+        self.src, self.out = os.path.join(self.tmp, "src"), os.path.join(self.tmp, "out")
+        build_fixture(self.src)
+        rc, self.inv = run("inventory", self.src, self.out)
+        assert rc == 0, self.inv
+        apply_decisions(os.path.join(self.out, "manifest.json"), isolate)
+        rc, self.appr = run("approve", self.out)
+        assert rc == 0, self.appr
+        rc, self.built = run("build", self.src, self.out)
+        assert rc == 0, self.built
+        self.folders = ["base"] + (["tenant/Riverside", "tenant/Hilltop"] if isolate else [])
+        self.dry = {}
+        self.write_dry()
+
+    def write_dry(self):
+        for f in self.folders:
+            self.dry[f] = os.path.join(self.tmp, f.replace("/", "_") + ".json")
+            real_dry_run(self.out, f, self.dry[f])
+
+    def dry_args(self, dry=None):
+        args = []
+        for f, p in (dry or self.dry).items():
+            args += ["--dry-run-json", f"{f}={p}"]
+        return args
+
+    def verify(self, src=None, out=None, dry=None):
+        return run("verify", src or self.src, out or self.out, *self.dry_args(dry))
+
+    def copy(self):
+        d = tempfile.mkdtemp(prefix="prep-neg-")
+        shutil.copytree(self.src, os.path.join(d, "src"))
+        shutil.copytree(self.out, os.path.join(d, "out"))
+        dry = {}
+        for f, p in self.dry.items():
+            dry[f] = os.path.join(d, os.path.basename(p))
+            shutil.copy2(p, dry[f])
+        return d, os.path.join(d, "src"), os.path.join(d, "out"), dry
+
+
 @unittest.skipUnless(have_brainbox(), "brainbox CLI not installed")
 class PrepGolden(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="prep-test-")
-        cls.src = os.path.join(cls.tmp, "src")
-        cls.out = os.path.join(cls.tmp, "out")
-        build_fixture(cls.src)
-        rc, cls.inv = run("inventory", cls.src, cls.out)
-        assert rc == 0, cls.inv
-        apply_decisions(os.path.join(cls.out, "manifest.json"))
-        rc, cls.appr = run("approve", cls.out)
-        assert rc == 0, cls.appr
-        rc, cls.built = run("build", cls.src, cls.out)
-        assert rc == 0, cls.built
-        files = []
-        for dp, _, fns in os.walk(os.path.join(cls.out, "tenant")):
-            files += [os.path.relpath(os.path.join(dp, f), os.path.join(cls.out, "tenant")) for f in fns]
-        cls.dry = os.path.join(cls.tmp, "dry.json")
-        with open(cls.dry, "w") as f:
-            json.dump({"added": sorted(files), "modified": [], "removed": []}, f)
+        cls.A, cls.B = Pipe(False), Pipe(True)
 
     @classmethod
     def tearDownClass(cls):
-        shutil.rmtree(cls.tmp, ignore_errors=True)
+        for p in (cls.A, cls.B):
+            shutil.rmtree(p.tmp, ignore_errors=True)
 
-    def fresh(self):
-        """A private copy of the finished src/out pair for a negative test."""
-        d = tempfile.mkdtemp(prefix="prep-neg-")
+    def neg(self, pipe):
+        d, src, out, dry = pipe.copy()
         self.addCleanup(shutil.rmtree, d, True)
-        shutil.copytree(self.src, os.path.join(d, "src"))
-        shutil.copytree(self.out, os.path.join(d, "out"))
-        return os.path.join(d, "src"), os.path.join(d, "out")
+        return d, src, out, dry
 
-    def test_inventory_prints_reorg_signals(self):
-        sig = {s["signal"] for s in self.inv["reorg_signals"]}
-        self.assertEqual(sig, {"version_clutter", "junk_folder_names", "too_deep", "too_flat", "inconsistent_naming"})
-        rc, later = run("signals", self.out)
-        self.assertIn("mixed_folder", {s["signal"] for s in later["reorg_signals"]})
+    def rows(self, pipe):
+        return {r["path"]: r for r in jload(os.path.join(pipe.out, "manifest.json"))["files"]}
 
-    def test_all_green_and_matches_golden(self):
-        rc, rep = run("verify", self.src, self.out, "--dry-run-json", self.dry)
+    def golden(self, pipe, golden_path):
+        rc, rep = pipe.verify()
         self.assertEqual(rc, 0, json.dumps(rep, indent=1))
-        self.assertTrue(rep["ok"])
         self.assertEqual([c["id"] for c in rep["checks"]], list(range(1, 17)))
-        with open(os.path.join(self.out, "manifest.json")) as f:
-            got = normalized(json.load(f))
+        self.assertTrue(all(c["status"] == "pass" for c in rep["checks"]), rep)
+        got = normalized(jload(os.path.join(pipe.out, "manifest.json")))
         if os.environ.get("UPDATE_GOLDEN"):
-            with open(GOLDEN, "w") as f:
+            with open(golden_path, "w") as f:
                 json.dump(got, f, indent=2, sort_keys=True)
                 f.write("\n")
-        with open(GOLDEN) as f:
-            self.assertEqual(got, json.load(f))
+        self.assertEqual(got, jload(golden_path))
+
+    def test_no_isolation_all_green_and_golden(self):
+        self.golden(self.A, GOLDEN)
+        self.assertEqual(self.A.appr["tenants"], {})
+        self.assertFalse(os.path.exists(os.path.join(self.A.out, "tenant")))
+        self.assertTrue(os.path.isfile(os.path.join(self.A.out, "base", "audit.md")))
+        self.assertTrue(os.path.isfile(os.path.join(self.A.out, "base", "locations", "riverside", "roster.md")))
+
+    def test_isolation_all_green_and_golden(self):
+        self.golden(self.B, GOLDEN_ISO)
+        self.assertTrue(os.path.isfile(os.path.join(self.B.out, "tenant", "Riverside", "locations", "riverside", "roster.md")))
+        self.assertTrue(os.path.isfile(os.path.join(self.B.out, "tenant", "Hilltop", "locations", "hilltop", "leads.md")))
+        self.assertFalse(os.path.exists(os.path.join(self.B.out, "base", "locations")))
+        self.assertFalse(os.path.exists(os.path.join(self.B.out, "tenant", "audit.md")))
+        with open(os.path.join(self.B.out, "base", "audit.md")) as f:
+            audit = f.read()
+        self.assertIn("- Riverside: 1 file(s)", audit)
+        self.assertNotIn("roster", audit)                     # tenant files are counted, never named
+
+    def test_inventory_prints_reorg_signals(self):
+        sig = {s["signal"] for s in self.A.inv["reorg_signals"]}
+        self.assertEqual(sig, {"version_clutter", "junk_folder_names", "too_deep", "too_flat", "inconsistent_naming"})
+        rc, later = run("signals", self.A.out)          # after approve: same signals, evaluated on final destinations
+        self.assertEqual({s["signal"] for s in later["reorg_signals"]}, sig)
+        self.assertNotIn("mixed_folder", {s["signal"] for s in later["reorg_signals"]})
 
     def test_expected_decisions(self):
-        with open(os.path.join(self.out, "manifest.json")) as f:
-            rows = {r["path"]: r for r in json.load(f)["files"]}
+        rows = self.rows(self.A)
         reason = lambda p: (rows[p]["final"]["dest"], rows[p]["final"]["reason"])
-        self.assertEqual(reason("training/backup/onboarding-basics-backup.docx"), ("out", "duplicate"))
         self.assertEqual(rows["training/backup/onboarding-basics-backup.docx"]["dup_of"], "training/onboarding-basics.docx")
-        for p, why in [(".DS_Store", "junk"), ("empty.txt", "junk"), ("notes/~$draft.docx", "junk"), ("tmp/scratch.tmp", "junk"),
-                       ("media/logo.png", "media"), ("data/forecast.xlsx", "complex_sheet"),
+        for p, why in [(".DS_Store", "junk"), ("empty.txt", "junk"), ("media/logo.png", "media"),
+                       ("data/forecast.xlsx", "complex_sheet"), ("data/macros.xlsm", "complex_sheet"),
                        ("scans/signed-contract.pdf", "no_text"), ("hr/1-1 notes - Jane.md", "personal_note"),
-                       ("hr/tax-form-sample.md", "user_excluded")]:
+                       ("hr/tax-form-sample.md", "user_excluded"), ("training/backup/onboarding-basics-backup.docx", "duplicate")]:
             self.assertEqual(reason(p), ("out", why), p)
+        self.assertEqual(rows["data/prospects.csv"]["pii"], [])   # Luhn-valid ids without a card word are not cards
         self.assertEqual(rows["data/stock.xlsx"]["sheets"], ["Stock", "Suppliers"])
-        self.assertTrue(os.path.isfile(os.path.join(self.out, "tenant", "data", "stock__Suppliers.csv")))
-        self.assertTrue(os.path.isfile(os.path.join(self.out, "base", "bundle", "faq.md")))
-        with open(os.path.join(self.out, "tenant", "hr", "onboarding-form.md")) as f:
+        self.assertEqual(rows["training/onboarding-basics.docx"]["final"]["dest"], "base")  # unset means base
+        out = self.A.out
+        self.assertTrue(os.path.isfile(os.path.join(out, "base", "data", "stock__Suppliers.csv")))
+        with open(os.path.join(out, "base", "hr", "onboarding-form.md")) as f:
             form = f.read()
         self.assertIn("jane.sample@example.com", form)       # email: keep
         for gone in ("415 555", "1990-04-12", "Maple Street", "4111", "GB82"):
-            self.assertNotIn(gone, form)                       # redacted
+            self.assertNotIn(gone, form)
         self.assertIn("[REDACTED:card]", form)
+
+    def test_dry_run_mapping_handles_real_shape(self):
+        data = jload(self.B.dry["base"])
+        self.assertTrue(any("%2F" in a["sourceKey"] for a in data["added"]))
+        self.assertTrue(any(".csv.md" in a["name"] for a in data["added"]))
+        self.assertTrue(any("(part 2 of 3)" in a["name"] for a in data["added"]))
+        rc, rep = self.B.verify()
+        self.assertEqual(rc, 0)
+        self.assertIn("projectMissing", detail(rep, 15))
 
     # ---- negative tests: each must fail the named check
 
     def test_neg_extra_file_in_out_fails_6(self):
-        src, out = self.fresh()
-        with open(os.path.join(out, "tenant", "stray.md"), "w") as f:
+        _, src, out, dry = self.neg(self.A)
+        with open(os.path.join(out, "base", "stray.md"), "w") as f:
             f.write("not in the manifest\n")
-        rc, rep = run("verify", src, out)
+        rc, rep = self.A.verify(src, out, dry)
         self.assertEqual(rc, 1)
         self.assertIn(6, failed(rep))
 
     def test_neg_manifest_edited_after_approve_fails_5(self):
-        src, out = self.fresh()
+        _, src, out, dry = self.neg(self.A)
         p = os.path.join(out, "manifest.json")
         m = jload(p)
         m["files"][0]["summary"] = "edited after approval"
         jdump(m, p)
-        rc, rep = run("verify", src, out)
+        rc, rep = self.A.verify(src, out, dry)
         self.assertEqual(rc, 1)
         self.assertIn(5, failed(rep))
-        rc, res = run("build", src, out)                     # build refuses too
+        rc, res = run("build", src, out)
         self.assertEqual(rc, 2)
         self.assertIn("changed after approval", res["error"])
 
     def test_neg_modified_source_fails_1(self):
-        src, out = self.fresh()
+        _, src, out, dry = self.neg(self.A)
         with open(os.path.join(src, "data", "prices.csv"), "a") as f:
             f.write("Muffin,2.00\n")
-        rc, rep = run("verify", src, out)
+        rc, rep = self.A.verify(src, out, dry)
         self.assertEqual(rc, 1)
         self.assertIn(1, failed(rep))
         rc, res = run("build", src, out)
@@ -293,40 +387,124 @@ class PrepGolden(unittest.TestCase):
         self.assertIn("source changed", res["error"])
 
     def test_neg_unredacted_pii_fails_11(self):
-        src, out = self.fresh()
-        with open(os.path.join(out, "tenant", "policies", "refund-policy.md"), "a") as f:
+        _, src, out, dry = self.neg(self.A)
+        with open(os.path.join(out, "base", "policies", "refund-policy.md"), "a") as f:
             f.write("Call +1 415 555 0199 for help.\n")
-        rc, rep = run("verify", src, out)
+        rc, rep = self.A.verify(src, out, dry)
         self.assertEqual(rc, 1)
         self.assertIn(11, failed(rep))
 
-    def test_neg_tenant_term_in_base_fails_12(self):
-        src, out = self.fresh()
-        with open(os.path.join(out, "base", "bundle", "faq.md"), "a") as f:
-            f.write("Ask Examplecorp support.\n")
-        rc, rep = run("verify", src, out)
+    def test_neg_tenant_term_in_other_tenant_fails_12(self):
+        _, src, out, dry = self.neg(self.B)
+        with open(os.path.join(out, "tenant", "Hilltop", "locations", "hilltop", "leads.md"), "a") as f:
+            f.write("Referred by the Riverside Branch.\n")
+        rc, rep = self.B.verify(src, out, dry)
         self.assertEqual(rc, 1)
         self.assertIn(12, failed(rep))
+        self.assertIn("Riverside", detail(rep, 12))
 
-    def test_neg_dry_run_mismatch_fails_15(self):
-        src, out = self.fresh()
-        added = jload(self.dry)["added"]
-        bad = os.path.join(os.path.dirname(out), "dry.json")
-        jdump({"added": added[1:]}, bad)
-        rc, rep = run("verify", src, out, "--dry-run-json", bad)
-        self.assertEqual(rc, 1)
+    def test_neg_tenant_term_in_base_fails_12(self):
+        _, src, out, dry = self.neg(self.B)
+        with open(os.path.join(out, "base", "policies", "refund-policy.md"), "a") as f:
+            f.write("Ask the Hilltop Branch.\n")
+        rc, rep = self.B.verify(src, out, dry)
+        self.assertIn(12, failed(rep))
+
+    def test_own_term_in_own_tenant_is_fine(self):
+        rc, rep = self.B.verify()
+        self.assertEqual(detail(rep, 12), "2 tenants checked")
+
+    def test_neg_missing_page_fails_15(self):
+        _, src, out, dry = self.neg(self.B)
+        real_dry_run(out, "base", dry["base"], drop="policies/refund-policy.md")
+        rc, rep = self.B.verify(src, out, dry)
         self.assertEqual(failed(rep), [15])
+        self.assertIn("refund-policy.md", detail(rep, 15))
 
-    def test_approve_refuses_unresolved_decisions(self):
+    def test_neg_missing_dry_run_for_a_folder_fails_15(self):
+        _, src, out, dry = self.neg(self.B)
+        dry.pop("tenant/Hilltop")
+        rc, rep = self.B.verify(src, out, dry)
+        self.assertEqual(failed(rep), [15])
+        self.assertIn("no dry-run JSON for tenant/Hilltop", detail(rep, 15))
+
+    def test_neg_skipped_pages_fail_15(self):
+        _, src, out, dry = self.neg(self.B)
+        data = jload(dry["base"])
+        data["skippedByTransform"] = [data["added"][0]]
+        data["added"] = data["added"][1:]
+        jdump(data, dry["base"])
+        rc, rep = self.B.verify(src, out, dry)
+        self.assertEqual(failed(rep), [15])
+        self.assertIn("skippedByTransform", detail(rep, 15))
+
+    def test_neg_stale_dry_run_fails_15(self):
+        _, src, out, dry = self.neg(self.B)
+        os.utime(dry["base"], (1_000_000_000, 1_000_000_000))
+        rc, rep = self.B.verify(src, out, dry)
+        self.assertEqual(failed(rep), [15])
+        self.assertIn("older than the build", detail(rep, 15))
+
+    # ---- approve
+
+    def fresh_inventory(self):
         d = tempfile.mkdtemp(prefix="prep-appr-")
         self.addCleanup(shutil.rmtree, d, True)
-        shutil.copytree(self.src, os.path.join(d, "src"))
-        rc, _ = run("inventory", os.path.join(d, "src"), os.path.join(d, "out"))
-        self.assertEqual(rc, 0)
-        rc, res = run("approve", os.path.join(d, "out"))
+        shutil.copytree(self.A.src, os.path.join(d, "src"))
+        out = os.path.join(d, "out")
+        self.assertEqual(run("inventory", os.path.join(d, "src"), out)[0], 0)
+        return out
+
+    def test_approve_refuses_unresolved_decisions(self):
+        rc, res = run("approve", self.fresh_inventory())
         self.assertEqual(rc, 2)
         self.assertIn("confirm personal_note", res["error"])
-        self.assertIn("tenant_terms", res["error"])
+
+    def test_approve_refuses_unapproved_target_path_change(self):
+        out = self.fresh_inventory()
+        apply_decisions(os.path.join(out, "manifest.json"), False)
+        p = os.path.join(out, "manifest.json")
+        m = jload(p)
+        row = next(r for r in m["files"] if r["path"] == "policies/refund-policy_v2.md")
+        row["final"]["target_path"] = "policies/refund-policy.md"      # also collides, but approve stops first
+        jdump(m, p)
+        rc, res = run("approve", out)
+        self.assertEqual(rc, 2)
+        self.assertIn("reorg is not approved", res["error"])
+        m["files"][next(i for i, r in enumerate(m["files"]) if r["path"] == row["path"])]["final"]["target_path"] = "policies/refund-v2.md"
+        m["reorg"] = {"approved": True, "signals": ["version_clutter"]}
+        jdump(m, p)
+        rc, res = run("approve", out)
+        self.assertEqual(rc, 0, res)
+        self.assertIn("reorganized: yes, 1 file(s)", generate_audit_for(out))
+
+    def test_approve_refuses_unknown_tenant(self):
+        out = self.fresh_inventory()
+        apply_decisions(os.path.join(out, "manifest.json"), False)
+        p = os.path.join(out, "manifest.json")
+        m = jload(p)
+        next(r for r in m["files"] if r["path"] == "flat/item-01.md")["proposed"]["dest"] = "tenant:Nowhere"
+        jdump(m, p)
+        rc, res = run("approve", out)
+        self.assertEqual(rc, 2)
+        self.assertIn("tenant:Nowhere", res["error"])
+
+
+class NamingStyle(unittest.TestCase):
+    def test_single_lowercase_word_is_not_a_style(self):
+        sys.path.insert(0, os.path.dirname(PREP))
+        import prep
+        self.assertIsNone(prep._style("atlanta"))
+        self.assertEqual(prep._style("staff-list"), "kebab")
+        rows = [{"path": p, "proposed": {"dest": None, "target_path": p}, "final": {}, "kind": "document"}
+                for p in ("atlanta/hiring.md", "atlanta/sales.md", "atlanta/new-hires.md")]
+        self.assertNotIn("inconsistent_naming", {s["signal"] for s in prep.reorg_signals(rows)})
+
+
+def generate_audit_for(out):
+    sys.path.insert(0, os.path.dirname(PREP))
+    import prep
+    return prep.generate_audit(jload(os.path.join(out, "manifest.json")))
 
 
 if __name__ == "__main__":

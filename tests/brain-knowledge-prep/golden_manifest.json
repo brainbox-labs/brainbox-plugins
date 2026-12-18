@@ -26,7 +26,7 @@
       "dup_of": null,
       "ext": "md",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "Misc/old-pricing.md"
       },
@@ -58,7 +58,7 @@
       "personal_note": null,
       "pii": [],
       "proposed": {
-        "dest": "base",
+        "dest": null,
         "reason": null,
         "target_path": "bundle/faq.md"
       },
@@ -70,7 +70,7 @@
       "dup_of": null,
       "ext": "docx",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "bundle/pricing-notes.md"
       },
@@ -116,9 +116,34 @@
     },
     {
       "dup_of": null,
+      "ext": "xlsm",
+      "final": {
+        "dest": "out",
+        "reason": "complex_sheet",
+        "target_path": null
+      },
+      "flags": [
+        "point to the source data?",
+        "complex: macros"
+      ],
+      "kind": "spreadsheet",
+      "path": "data/macros.xlsm",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": "out",
+        "reason": "complex_sheet",
+        "target_path": null
+      },
+      "sha256": "7114cf4601b1775583ebee7736d6aaa9975f18b8a6c8524321d1f60ebb88a968",
+      "size": 1507,
+      "summary": "fixture: macros.xlsm"
+    },
+    {
+      "dup_of": null,
       "ext": "csv",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "data/prices.csv"
       },
@@ -140,7 +165,29 @@
       "dup_of": null,
       "ext": "csv",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
+        "reason": null,
+        "target_path": "data/prospects.csv"
+      },
+      "flags": [],
+      "kind": "table",
+      "path": "data/prospects.csv",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "data/prospects.csv"
+      },
+      "sha256": "40562f2367e6fa353b72fd74e73039633645b588ca6a9eb9268ea649d754ed72",
+      "size": 66,
+      "summary": "fixture: prospects.csv"
+    },
+    {
+      "dup_of": null,
+      "ext": "csv",
+      "final": {
+        "dest": "base",
         "reason": null,
         "target_path": "data/staff-directory.csv"
       },
@@ -167,7 +214,7 @@
       "dup_of": null,
       "ext": "xlsx",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "data/stock.csv"
       },
@@ -215,7 +262,7 @@
       "dup_of": null,
       "ext": "md",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "flat/item-01.md"
       },
@@ -237,7 +284,7 @@
       "dup_of": null,
       "ext": "md",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "flat/item-02.md"
       },
@@ -259,7 +306,7 @@
       "dup_of": null,
       "ext": "md",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "flat/item-03.md"
       },
@@ -281,7 +328,7 @@
       "dup_of": null,
       "ext": "md",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "flat/item-04.md"
       },
@@ -303,7 +350,7 @@
       "dup_of": null,
       "ext": "md",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "flat/item-05.md"
       },
@@ -325,7 +372,7 @@
       "dup_of": null,
       "ext": "md",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "flat/item-06.md"
       },
@@ -347,7 +394,7 @@
       "dup_of": null,
       "ext": "md",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "flat/item-07.md"
       },
@@ -369,7 +416,7 @@
       "dup_of": null,
       "ext": "md",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "flat/item-08.md"
       },
@@ -391,7 +438,7 @@
       "dup_of": null,
       "ext": "md",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "flat/item-09.md"
       },
@@ -413,7 +460,7 @@
       "dup_of": null,
       "ext": "md",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "flat/item-10.md"
       },
@@ -435,7 +482,7 @@
       "dup_of": null,
       "ext": "md",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "flat/item-11.md"
       },
@@ -457,7 +504,7 @@
       "dup_of": null,
       "ext": "md",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "flat/item-12.md"
       },
@@ -479,7 +526,7 @@
       "dup_of": null,
       "ext": "md",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "flat/item-13.md"
       },
@@ -501,7 +548,7 @@
       "dup_of": null,
       "ext": "md",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "flat/item-14.md"
       },
@@ -523,7 +570,7 @@
       "dup_of": null,
       "ext": "md",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "flat/item-15.md"
       },
@@ -545,7 +592,7 @@
       "dup_of": null,
       "ext": "md",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "flat/item-16.md"
       },
@@ -567,7 +614,7 @@
       "dup_of": null,
       "ext": "md",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "flat/item-17.md"
       },
@@ -589,7 +636,7 @@
       "dup_of": null,
       "ext": "md",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "flat/item-18.md"
       },
@@ -611,7 +658,7 @@
       "dup_of": null,
       "ext": "md",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "flat/item-19.md"
       },
@@ -633,7 +680,7 @@
       "dup_of": null,
       "ext": "md",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "flat/item-20.md"
       },
@@ -655,7 +702,7 @@
       "dup_of": null,
       "ext": "md",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "flat/item-21.md"
       },
@@ -677,7 +724,7 @@
       "dup_of": null,
       "ext": "md",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "flat/item-22.md"
       },
@@ -699,7 +746,7 @@
       "dup_of": null,
       "ext": "md",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "flat/item-23.md"
       },
@@ -721,7 +768,7 @@
       "dup_of": null,
       "ext": "md",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "flat/item-24.md"
       },
@@ -743,7 +790,7 @@
       "dup_of": null,
       "ext": "md",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "flat/item-25.md"
       },
@@ -765,7 +812,7 @@
       "dup_of": null,
       "ext": "md",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "flat/item-26.md"
       },
@@ -811,7 +858,7 @@
       "dup_of": null,
       "ext": "md",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "hr/onboarding-form.md"
       },
@@ -883,6 +930,50 @@
     },
     {
       "dup_of": null,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "locations/hilltop/leads.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "locations/hilltop/leads.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "locations/hilltop/leads.md"
+      },
+      "sha256": "1d6012fd8da8b06085d1d8a0debbab14df6819a1bccf61d4a562354eda0d4a98",
+      "size": 84,
+      "summary": "fixture: leads.md"
+    },
+    {
+      "dup_of": null,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "locations/riverside/roster.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "locations/riverside/roster.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "locations/riverside/roster.md"
+      },
+      "sha256": "a12e7723e1e4b218ac2f2c4af0f6dfcab1c7e3d16aebf6d65f19dd7b478fb53c",
+      "size": 84,
+      "summary": "fixture: roster.md"
+    },
+    {
+      "dup_of": null,
       "ext": "png",
       "final": {
         "dest": "out",
@@ -929,7 +1020,7 @@
       "dup_of": null,
       "ext": "md",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "ops/regional/east/store-12/checklists/opening.md"
       },
@@ -951,7 +1042,7 @@
       "dup_of": null,
       "ext": "md",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "policies/Returns Policy.md"
       },
@@ -973,7 +1064,7 @@
       "dup_of": null,
       "ext": "md",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "policies/refund-policy.md"
       },
@@ -995,7 +1086,7 @@
       "dup_of": null,
       "ext": "md",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "policies/refund-policy_final.md"
       },
@@ -1017,7 +1108,7 @@
       "dup_of": null,
       "ext": "md",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "policies/refund-policy_v2.md"
       },
@@ -1117,7 +1208,7 @@
       "personal_note": null,
       "pii": [],
       "proposed": {
-        "dest": "base",
+        "dest": null,
         "reason": null,
         "target_path": "training/onboarding-basics.md"
       },
@@ -1129,7 +1220,7 @@
       "dup_of": null,
       "ext": "md",
       "final": {
-        "dest": "tenant",
+        "dest": "base",
         "reason": null,
         "target_path": "training/store-visit-notes.md"
       },
@@ -1157,10 +1248,17 @@
     "national_id": "out",
     "phone": "redact"
   },
-  "source_tree_hash": "5388240f530e36ccd24c90491b435f76f791b70f3da78285655a22b2d1dcbcfb",
-  "tenant_terms": [
-    "Examplecorp",
-    "examplecorp.example"
-  ],
+  "reorg": {
+    "approved": false,
+    "signals": [
+      "version_clutter",
+      "junk_folder_names",
+      "too_deep",
+      "too_flat",
+      "inconsistent_naming"
+    ]
+  },
+  "source_tree_hash": "4ab0273cf8a70e8f3343316e25385f0b21fa478a9b75971adc3684a91c257dc4",
+  "tenants": [],
   "version": 1
 }

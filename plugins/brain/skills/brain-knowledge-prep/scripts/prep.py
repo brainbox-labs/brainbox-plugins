@@ -9,10 +9,34 @@ The model and the user edit only the manifest. `build` is a pure function of
   prep.py inventory <source> <out>   write the manifest, deterministic fields filled
   prep.py signals   <out>            re-print reorg signals (after destinations are set)
   prep.py approve   <out>            resolve decisions, validate, record the approved hash
-  prep.py build     <source> <out>   write out/base, out/tenant, out/tenant/audit.md
-  prep.py verify    <source> <out> [--dry-run-json file]   JSON report, exit 0 only if all pass
+  prep.py build     <source> <out>   write out/base (with audit.md) and out/tenant/<name>/
+  prep.py verify    <source> <out> [--dry-run-json <folder>=<file> ...]   JSON report, exit 0 only if all pass
 
-Python 3.9+, standard library only. Text extraction uses `brainbox collect files`.
+Layout: <out>/base/ (the shared brain, with audit.md) and <out>/tenant/<name>/ per isolated tenant.
+A row's final.dest is base, tenant:<name> or out. Tenants are listed in manifest.tenants as {name, terms}.
+
+Every command prints JSON. Python 3.9+, standard library only. Text extraction uses `brainbox collect files`.
+
+What the script decides (first matching rule wins, files in path order): duplicate (same hash; shortest path is
+kept), junk (.DS_Store, ~$ locks, .tmp, empty), media, unsupported binaries, complex spreadsheets (formulas, pivots,
+charts, macros, merged cells, several tables; also .xlsm), no_text (scanned), personal-note candidates, PII counts
+(email, phone, national ID, IBAN, card with Luhn plus a card word or column header, date of birth, home address),
+default target paths. Zips are expanded; members are rows named like a.zip/inner.md. Reorg signals: version
+clutter, junk folder names, too deep (>4), too flat (>25 files), mixed folder, inconsistent naming.
+
+What the model and the user fill in the manifest: per row `summary`, `proposed.dest` (base, or tenant:<name>;
+unset means base), `personal_note` (true/false on candidates), `final.dest` where the user overrides;
+`pii_actions` per type (keep, redact, out); `tenants` [{name, terms[]}] (empty unless the user isolates);
+`final.target_path` plus `reorg` = {approved: true, signals: [...]} if the user approved a reorganization.
+`approve` refuses unanswered or unapproved decisions and records the approved hash. `build` refuses if the manifest
+or the source changed.
+
+`verify` runs 16 named checks and exits 0 only if all pass: 1 source unchanged, 2 one row per file, 3 valid dest
+and reason, 4 PII actions, 5 approved hash, 6 output set equals the manifest, 7 byte-identical rebuild, 8 no
+left-out or duplicate content, 9 csv/md only, 10 safe paths, 11 no PII of redact/out types, 12 no tenant's terms
+in base or another tenant, 13 audit note matches, 14 brainbox >= 0.22.5, 15 sync dry-run per folder matches
+(pass `--dry-run-json base=<file>` and `tenant/<name>=<file>`, each from `brainbox sync <folder> --project <p>
+--dry-run --json`; projectMissing is accepted), 16 output unchanged since build.
 """
 from __future__ import annotations
 
@@ -28,13 +52,15 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import urllib.parse
 import zipfile
 import xml.etree.ElementTree as ET
 
 MIN_BRAINBOX = (0, 22, 5)
 OUT_REASONS = ["duplicate", "junk", "media", "complex_sheet", "personal_note",
                "unsupported", "user_excluded", "no_text"]
-DESTS = ["base", "tenant", "out"]
+TENANT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._-]{0,63}$")
+SIGNALS = ["version_clutter", "junk_folder_names", "too_deep", "too_flat", "mixed_folder", "inconsistent_naming"]
 PII_ACTIONS = ["keep", "redact", "out"]
 NO_TEXT_MIN_CHARS = 20
 MAX_ZIP_DEPTH = 3
@@ -57,6 +83,20 @@ VERSION_RE = re.compile(
 
 class PrepError(Exception):
     pass
+
+
+def tenant_names(m):
+    ts = m.get("tenants")
+    return [t.get("name") for t in ts if isinstance(t, dict)] if isinstance(ts, list) else []
+
+
+def valid_dest(dest, names):
+    return dest in ("base", "out") or (isinstance(dest, str) and dest.startswith("tenant:") and dest[7:] in names)
+
+
+def dest_part(dest):
+    """'base' -> 'base'; 'tenant:x' -> 'tenant/x'."""
+    return "base" if dest == "base" else "tenant/" + dest[7:]
 
 
 # ---------------------------------------------------------------- hashing / json
@@ -207,7 +247,7 @@ def detect_kind(path, ext):
         return "media"
     if ext == "pdf":
         return "document" if magic == "pdf" else "unsupported"
-    if ext in ("docx", "xlsx"):
+    if ext in ("docx", "xlsx", "xlsm"):
         if magic != "zip":
             return "unsupported"
         try:
@@ -240,6 +280,25 @@ def is_junk(rel, size):
 
 # ---------------------------------------------------------------- PII
 
+_CARD_WORDS = re.compile(r"(?i)\b(card|visa|master ?card|amex|american express|discover|credit|debit|cc|ccn|cvv|pan)\b")
+
+
+def _card_context(text, start):
+    """A card number needs a card word just before it on the line, or a card-like column header."""
+    ls = text.rfind("\n", 0, start) + 1
+    if _CARD_WORDS.search(text[max(ls, start - 40):start]):
+        return True
+    first = text[:text.find("\n")] if "\n" in text else text
+    if ls == 0 or "," not in first:
+        return False
+    col = text[ls:start].count(",")
+    try:
+        header = next(csv.reader([first]))
+    except (csv.Error, StopIteration):
+        return False
+    return col < len(header) and bool(_CARD_WORDS.search(header[col]))
+
+
 def _luhn(digits):
     total, alt = 0, False
     for ch in reversed(digits):
@@ -270,8 +329,7 @@ _DATE = (r"(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}|"
 PII_PATTERNS = [
     ("email", re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+"), None),
     ("iban_bank", re.compile(r"\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){2,7}(?:[ ]?[A-Z0-9]{1,3})?\b"), _iban_ok),
-    ("card", re.compile(r"(?<![\d-])(?:\d[ -]?){12,18}\d(?![\d-])"),
-     lambda s: 13 <= len(re.sub(r"\D", "", s)) <= 19 and _luhn(re.sub(r"\D", "", s))),
+    ("card", re.compile(r"(?<![\d-])(?:\d[ -]?){12,18}\d(?![\d-])"), "card"),
     ("national_id", re.compile(r"(?<![\d-])\d{3}-\d{2}-\d{4}(?![\d-])|\b[A-CEGHJ-PR-TW-Z]{2}\d{6}[A-D]\b"), None),
     ("date_of_birth", re.compile(r"(?i)\b(?:dob|date of birth|birth ?date|born(?: on)?)\W{0,4}" + _DATE), None),
     ("home_address", re.compile(r"(?i:\b(?:home|residential|residence|lives at|resides at)(?: address)?\W{0,4})" + _STREET), None),
@@ -288,7 +346,11 @@ def find_pii(text):
             s, e = mo.span()
             if any(s < te and ts < e for ts, te in taken):
                 continue
-            if check and not check(mo.group(0)):
+            if check == "card":
+                digits = re.sub(r"\D", "", mo.group(0))
+                if not (13 <= len(digits) <= 19 and _luhn(digits) and _card_context(text, s)):
+                    continue
+            elif check and not check(mo.group(0)):
                 continue
             taken.append((s, e))
             hits.append((ptype, s, e))
@@ -447,6 +509,8 @@ def read_xlsx(path):
             reasons.append("pivot")
         if any(n.startswith(("xl/charts/", "xl/chartsheets/")) for n in names):
             reasons.append("chart")
+        if "xl/vbaProject.bin" in names:
+            reasons.append("macros")
         shared = []
         if "xl/sharedStrings.xml" in names:
             for si in _xml(z, "xl/sharedStrings.xml").iter(_MAIN + "si"):
@@ -551,7 +615,7 @@ def row_outputs(row):
 def eff_dest(row):
     f = row.get("final") or {}
     p = row["proposed"]
-    return f.get("dest") or p.get("dest") or "tenant"
+    return f.get("dest") or p.get("dest") or "base"
 
 
 def eff_target(row):
@@ -569,7 +633,7 @@ def _style(stem):
 
 
 def reorg_signals(rows, use_final=False):
-    kept = [r for r in rows if (eff_dest(r) if use_final else (r["proposed"].get("dest") or "tenant")) != "out"]
+    kept = [r for r in rows if (eff_dest(r) if use_final else (r["proposed"].get("dest") or "base")) != "out"]
     paths = [(eff_target(r) or r["path"], r) for r in kept]
     sig = []
     # version clutter
@@ -599,7 +663,7 @@ def reorg_signals(rows, use_final=False):
         mixed = {}
         for p, r in paths:
             mixed.setdefault(p.rpartition("/")[0], set()).add(eff_dest(r))
-        mf = sorted(d or "." for d, s in mixed.items() if {"base", "tenant"} <= s)
+        mf = sorted(d or "." for d, s in mixed.items() if len(s) > 1)
         if mf:
             sig.append({"signal": "mixed_folder", "paths": mf})
     styles = {}
@@ -621,31 +685,39 @@ def _one_line(s, n=100):
 
 
 def generate_audit(m):
+    """Built from the manifest only. It sits in base/, which every tenant shares, so it never names
+    tenant files and withholds any path that contains a tenant term."""
     rows = sorted(m["files"], key=lambda r: r["path"])
-    by = {"base": [], "tenant": [], "out": []}
-    for r in rows:
-        by[r["final"]["dest"]].append(r)
+    terms = [t.lower() for tn in (m.get("tenants") or []) for t in tn.get("terms", []) if t.strip()]
+
+    def shown(path):
+        return "`" + path + "`" if not any(t in path.lower() for t in terms) else "(path withheld: it names a tenant)"
+
+    base = [r for r in rows if r["final"]["dest"] == "base"]
+    tenant = [r for r in rows if r["final"]["dest"].startswith("tenant:")]
+    out = [r for r in rows if r["final"]["dest"] == "out"]
+    names = [t["name"] for t in m.get("tenants") or []]
     lines = ["# Knowledge prep audit", "",
-             f"Source files: {len(rows)}. Placed: tenant {len(by['tenant'])}, base {len(by['base'])}. "
-             f"Left out: {len(by['out'])}.", ""]
-    for dest in ("tenant", "base"):
-        lines += [f"## Placed in {dest}", ""]
-        lines += [f"- `{r['path']}` -> `{'`, `'.join(row_outputs(r))}`" for r in by[dest]] or ["- none"]
-        lines.append("")
-    lines += ["## Left out", ""]
-    lines += [f"- `{r['path']}`: {r['final']['reason']}" for r in by["out"]] or ["- none"]
+             f"Source files: {len(rows)}. Placed: base {len(base)}, tenants {len(tenant)}. Left out: {len(out)}.", "",
+             "## Placed in base", ""]
+    lines += [f"- {shown(r['path'])} -> `{'`, `'.join(row_outputs(r))}`" for r in base] or ["- none"]
+    lines += ["", "## Isolated tenants", ""]
+    lines += [f"- {n}: {sum(1 for r in tenant if r['final']['dest'] == 'tenant:' + n)} file(s)" for n in names] \
+        or ["- none: everything is in base"]
+    lines += ["", "## Left out", ""]
+    lines += [f"- {shown(r['path'])}: {r['final']['reason']}" for r in out] or ["- none"]
     lines += ["", "## Flagged", ""]
     flagged = []
-    for r in by["out"]:
-        reason = r["final"]["reason"]
+    for r in out:
+        reason, p = r["final"]["reason"], shown(r["path"])
         if reason == "media":
-            flagged.append(f"- `{r['path']}`: artifact exists in the source ({_one_line(r.get('summary')) or 'not described'})")
+            flagged.append(f"- {p}: artifact exists in the source ({_one_line(r.get('summary')) or 'not described'})")
         elif reason == "complex_sheet":
-            flagged.append(f"- `{r['path']}`: complex spreadsheet, not stored. Point to the source data?")
+            flagged.append(f"- {p}: complex spreadsheet, not stored. Point to the source data?")
         elif reason == "no_text":
-            flagged.append(f"- `{r['path']}`: no text could be extracted (scanned?)")
+            flagged.append(f"- {p}: no text could be extracted (scanned?)")
         elif reason == "personal_note":
-            flagged.append(f"- `{r['path']}`: personal note, belongs in the owner's personal pages")
+            flagged.append(f"- {p}: personal note, belongs in the owner's personal pages")
     lines += flagged or ["- none"]
     lines += ["", "## Personal data decisions", ""]
     acts = m.get("pii_actions") or {}
@@ -783,8 +855,10 @@ def cmd_inventory(source, out):
         m = {"version": 1, "source_tree_hash": source_tree_hash(source),
              "brainbox_version": brainbox_version(),
              "approved_hash": None, "out_hash": None,
-             "pii_actions": {t: None for t in types}, "tenant_terms": None,
+             "pii_actions": {t: None for t in types}, "tenants": [],
+             "reorg": {"approved": False, "signals": []},
              "files": rows}
+        m["reorg"]["signals"] = [x["signal"] for x in reorg_signals(rows)]
         save_manifest(out, m)
     counts = {}
     for r in m["files"]:
@@ -792,9 +866,10 @@ def cmd_inventory(source, out):
         counts[key] = counts.get(key, 0) + 1
     return {"manifest": os.path.join(out, "manifest.json"), "files": len(m["files"]), "counts": counts,
             "pii_types_found": types,
-            "needs_model": ["summary (all rows)", "proposed.dest base|tenant (unset means tenant)",
+            "needs_model": ["summary (all rows)",
+                            "proposed.dest base | tenant:<name> (unset means base; only if tenants are defined)",
                             "personal_note true|false on personal_note_candidate rows",
-                            "pii_actions per type", "tenant_terms (list, may be empty)"],
+                            "pii_actions per type", "tenants [{name, terms[]}] (empty unless the user isolates)"],
             "reorg_signals": reorg_signals(m["files"])}
 
 
@@ -822,21 +897,43 @@ def required_pii_types(m):
 
 def _pre_pii_dest(r):
     f, p = r.get("final") or {}, r["proposed"]
-    dest = f.get("dest") or p.get("dest") or "tenant"
+    dest = f.get("dest") or p.get("dest") or "base"
     if dest != "out" and r["kind"] == "personal_note_candidate" and r.get("personal_note") is True:
         return "out"
     return dest
 
 
+def _check_tenants(m, errors):
+    ts = m.get("tenants")
+    if not isinstance(ts, list):
+        errors.append("tenants must be a list (empty if the user does not isolate anything)")
+        return []
+    seen = set()
+    for t in ts:
+        n = t.get("name") if isinstance(t, dict) else None
+        if not isinstance(n, str) or not TENANT_RE.match(n) or ".." in n:
+            errors.append(f"tenant name {n!r} is not a safe folder name")
+        elif n.lower() in seen:
+            errors.append(f"tenant name {n!r} appears twice")
+        else:
+            seen.add(n.lower())
+        if not isinstance(t.get("terms") if isinstance(t, dict) else None, list) or \
+           not all(isinstance(x, str) and x.strip() for x in t.get("terms", [])):
+            errors.append(f"tenant {n!r}: terms must be a list of non-empty strings")
+    return [t["name"] for t in ts if isinstance(t, dict) and isinstance(t.get("name"), str)]
+
+
 def cmd_approve(out):
     m = load_manifest(out)
     errors = []
+    names = _check_tenants(m, errors)
+    reorg_changed = []
     for r in m["files"]:
         p = r["proposed"]
         f = r.setdefault("final", {})
-        dest = f.get("dest") or p.get("dest") or "tenant"
-        if dest not in DESTS:
-            errors.append(f"{r['path']}: dest must be base, tenant or out, got {dest!r}")
+        dest = f.get("dest") or p.get("dest") or "base"
+        if not valid_dest(dest, names):
+            errors.append(f"{r['path']}: dest must be base, out or tenant:<a name in tenants>, got {dest!r}")
             continue
         if p.get("dest") == "out" and dest != "out":
             errors.append(f"{r['path']}: cannot include a file left out as {p.get('reason')}")
@@ -856,7 +953,18 @@ def cmd_approve(out):
         else:
             reason = None
         f["dest"], f["reason"] = dest, reason
-        f["target_path"] = None if dest == "out" else (f.get("target_path") or p.get("target_path"))
+        if dest == "out":
+            f["target_path"] = None
+        else:
+            f["target_path"] = f.get("target_path") or p.get("target_path")
+            if f["target_path"] != p.get("target_path"):
+                reorg_changed.append(f"{p.get('target_path')} -> {f['target_path']}")
+    reorg = m.get("reorg") or {}
+    if reorg_changed and not (reorg.get("approved") is True and isinstance(reorg.get("signals"), list)
+                              and reorg["signals"] and set(reorg["signals"]) <= set(SIGNALS)):
+        errors.append(f"{len(reorg_changed)} file(s) have a changed target_path (e.g. {reorg_changed[0]}) but "
+                      "reorg is not approved: show the user the old -> new table, then set "
+                      'reorg = {"approved": true, "signals": [<signals that fired>]}')
     acts = m.get("pii_actions") or {}
     for t in sorted(required_pii_types(m)):
         if acts.get(t) not in PII_ACTIONS:
@@ -864,8 +972,6 @@ def cmd_approve(out):
     for t, a in acts.items():
         if a is not None and a not in PII_ACTIONS:
             errors.append(f"pii_actions.{t} must be one of {PII_ACTIONS}")
-    if not isinstance(m.get("tenant_terms"), list):
-        errors.append("tenant_terms must be a list (empty if none)")
     if errors:
         raise PrepError("cannot approve:\n  " + "\n  ".join(errors))
     for r in m["files"]:  # PII 'out' leaves the file out
@@ -876,7 +982,7 @@ def cmd_approve(out):
     save_manifest(out, m)
     kept = [r for r in m["files"] if r["final"]["dest"] != "out"]
     return {"approved_hash": m["approved_hash"], "base": sum(r["final"]["dest"] == "base" for r in kept),
-            "tenant": sum(r["final"]["dest"] == "tenant" for r in kept),
+            "tenants": {n: sum(r["final"]["dest"] == "tenant:" + n for r in kept) for n in names},
             "left_out": len(m["files"]) - len(kept),
             "reorg_signals": reorg_signals(m["files"], use_final=True)}
 
@@ -884,7 +990,7 @@ def cmd_approve(out):
 # ---------------------------------------------------------------- build
 
 def build_outputs(ws, m):
-    """Pure function of (source, manifest): {'base/x.md': bytes, 'tenant/y.csv': bytes, 'tenant/audit.md': bytes}."""
+    """Pure function of (source, manifest): {'base/x.md': bytes, 'tenant/<name>/y.csv': bytes, 'base/audit.md': bytes}."""
     acts = m.get("pii_actions") or {}
     red = {t for t, a in acts.items() if a == "redact"}
     kept = [r for r in m["files"] if r["final"]["dest"] != "out"]
@@ -908,8 +1014,8 @@ def build_outputs(ws, m):
         if len(outs) != len(texts):
             raise PrepError(f"{r['path']}: expected {len(outs)} output(s), source gave {len(texts)}")
         for rel, text in zip(outs, texts):
-            files[f"{r['final']['dest']}/{rel}"] = redact(text, red).encode("utf-8")
-    files["tenant/audit.md"] = generate_audit(m).encode("utf-8")
+            files[f"{dest_part(r['final']['dest'])}/{rel}"] = redact(text, red).encode("utf-8")
+    files["base/audit.md"] = generate_audit(m).encode("utf-8")
     return files
 
 
@@ -935,12 +1041,13 @@ def cmd_build(source, out):
         raise PrepError("source changed since inventory; run inventory again")
     if not _resolved(m):
         raise PrepError("manifest has unresolved rows; run approve")
+    if not isinstance(m.get("tenants"), list):
+        raise PrepError("manifest has no tenants list; run inventory again")
     with Workspace(source) as ws:
         files = build_outputs(ws, m)
     for part in ("base", "tenant"):
         shutil.rmtree(os.path.join(out, part), ignore_errors=True)
     os.makedirs(os.path.join(out, "base"), exist_ok=True)
-    os.makedirs(os.path.join(out, "tenant"), exist_ok=True)
     write_outputs(out, files)
     m["out_hash"] = out_tree_hash(out)
     save_manifest(out, m)
@@ -972,12 +1079,67 @@ def _read(p):
         return f.read()
 
 
-def verify(source, out, dry_run_json=None):
+_PART_RE = re.compile(r" \(part \d+ of \d+\)(?=\.md$)")
+
+
+def page_source(key, prefixes):
+    """Map a sync page key (URL-encoded, folder-prefixed, csv as <name>.csv.md, big files in parts) to the source file."""
+    k = urllib.parse.unquote(key)
+    for pre in prefixes:
+        if pre and k.startswith(pre.strip("/") + "/"):
+            k = k[len(pre.strip("/")) + 1:]
+            break
+    else:
+        return None
+    k = _PART_RE.sub("", k)
+    return k[:-3] if re.search(r"\.(csv|tsv)\.md$", k) else k
+
+
+def check_dry_run(folder, path, want, files):
+    """Compare one `brainbox sync <folder> --dry-run --json` result with the files built for that folder."""
+    problems, note = [], ""
+    if os.path.getmtime(path) < max(os.path.getmtime(p) for p in files):
+        problems.append("dry-run JSON is older than the build; run it again")
+    with open(path, encoding="utf-8") as fh:
+        data = json.load(fh)
+    prefixes = [data.get("namespace"), folder.rsplit("/", 1)[-1]]
+
+    def sources(entries):
+        got = set()
+        for e in entries or []:
+            key = e if isinstance(e, str) else e.get("sourceKey") or e.get("name") or e.get("path") or ""
+            src = page_source(key, prefixes)
+            if src is None:
+                problems.append(f"unexpected key {key!r} (not under the synced folder)")
+            else:
+                got.add(src)
+        return got
+    if not isinstance(data.get("added"), list):
+        return ["no `added` list"], ""
+    synced = sources(data["added"]) | sources(data.get("changed")) | sources(data.get("unchanged"))
+    for name in ("skippedByServer", "skippedByTransform"):
+        v = data.get(name)
+        if isinstance(v, list):
+            hit = sorted(sources(v) & want)
+            if hit:
+                problems.append(f"{name} skipped our files: {hit[:3]}")
+        elif isinstance(v, int) and v > 0:
+            problems.append(f"{name} is {v}: pages were skipped")
+    miss, extra = sorted(want - synced), sorted(synced - want)
+    if miss: problems.append(f"built but not in the sync list: {miss[:3]}")
+    if extra: problems.append(f"in the sync list but not built: {extra[:3]}")
+    if data.get("projectMissing"):
+        note = "projectMissing (expected before the project exists)"
+    return problems, note
+
+
+def verify(source, out, dry_runs=None):
     source, out = os.path.abspath(source), os.path.abspath(out)
     m = load_manifest(out)
     rows = m["files"]
     outfiles = _out_files(out)
     results = []
+    tnames = tenant_names(m)
 
     def check(n, name, fn):
         try:
@@ -1013,7 +1175,7 @@ def verify(source, out, dry_run_json=None):
             bad = []
             for r in rows:
                 f = r.get("final") or {}
-                if f.get("dest") not in DESTS:
+                if not valid_dest(f.get("dest"), tnames):
                     bad.append(f"{r['path']}: final.dest={f.get('dest')!r}")
                 elif f["dest"] == "out" and f.get("reason") not in OUT_REASONS:
                     bad.append(f"{r['path']}: out reason {f.get('reason')!r}")
@@ -1040,10 +1202,10 @@ def verify(source, out, dry_run_json=None):
         expected = {}
         for r in rows:
             f = r.get("final") or {}
-            if f.get("dest") in ("base", "tenant"):
+            if f.get("dest") not in (None, "out") and valid_dest(f["dest"], tnames):
                 for o in row_outputs(r):
-                    expected[f"{f['dest']}/{o}"] = r
-        expected["tenant/audit.md"] = None
+                    expected[f"{dest_part(f['dest'])}/{o}"] = r
+        expected["base/audit.md"] = None
 
         # 6
         def c6():
@@ -1094,7 +1256,7 @@ def verify(source, out, dry_run_json=None):
         for k, p in outfiles.items():
             if sniff(_read(p)[:8192]) is not None:
                 bad.append(f"{k} is binary")
-        bad += [r["path"] for r in rows if (r.get("final") or {}).get("dest") in ("base", "tenant")
+        bad += [r["path"] for r in rows if (r.get("final") or {}).get("dest") not in (None, "out")
                 and r["kind"] not in ("document", "table", "personal_note_candidate")
                 and not (r["kind"] == "spreadsheet" and r.get("sheets"))]
         return ("fail", f"not allowed in the output: {sorted(set(bad))[:5]}") if bad else (P, "")
@@ -1108,6 +1270,8 @@ def verify(source, out, dry_run_json=None):
             if part not in ("base", "tenant") or not rel or rel.startswith("/") or "\\" in rel \
                or ".." in rel.split("/") or os.path.normpath(rel).replace(os.sep, "/") != rel:
                 bad.append(f"unsafe path {k}")
+            elif part == "tenant" and rel.split("/", 1)[0] not in tnames:
+                bad.append(f"{k} is not inside a tenant listed in the manifest")
         for k in expected:
             seen.setdefault(k.lower(), []).append(k)
         bad += [f"collision {v}" for v in seen.values() if len(v) > 1]
@@ -1134,22 +1298,27 @@ def verify(source, out, dry_run_json=None):
 
     # 12
     def c12():
-        terms = m.get("tenant_terms")
-        if not isinstance(terms, list):
-            return "fail", "tenant_terms is not a list"
+        tenants = m.get("tenants")
+        if not isinstance(tenants, list):
+            return "fail", "tenants is not a list"
         bad = []
         for k, p in outfiles.items():
-            if k.startswith("base/") and os.path.isfile(p):
-                low = _read(p).decode("utf-8", "replace").lower()
-                bad += [f"{k}: {t}" for t in terms if t.strip() and t.strip().lower() in low]
-        return ("fail", f"tenant terms in base: {bad[:5]}") if bad else (P, f"{len(terms)} terms checked")
-    check(12, "base_has_no_tenant_terms", c12)
+            if k == "base/audit.md" or not os.path.isfile(p):
+                continue  # the audit note withholds paths that name a tenant (see check 13)
+            low = _read(p).decode("utf-8", "replace").lower()
+            owner = k.split("/")[1] if k.startswith("tenant/") else None
+            for t in tenants:
+                if t.get("name") == owner:
+                    continue
+                bad += [f"{k}: term of {t.get('name')}" for x in t.get("terms", []) if x.strip() and x.strip().lower() in low]
+        return ("fail", f"tenant terms outside their tenant: {bad[:5]}") if bad else (P, f"{len(tenants)} tenants checked")
+    check(12, "no_tenant_terms_in_base_or_other_tenants", c12)
 
     # 13
     def c13():
-        p = os.path.join(out, "tenant", "audit.md")
+        p = os.path.join(out, "base", "audit.md")
         if not os.path.isfile(p):
-            return "fail", "tenant/audit.md missing"
+            return "fail", "base/audit.md missing"
         text = _read(p).decode("utf-8", "replace")
         bad = []
         if text != generate_audit(m):
@@ -1169,35 +1338,28 @@ def verify(source, out, dry_run_json=None):
 
     # 15
     def c15():
-        if not dry_run_json:
+        if not dry_runs:
             return "skip", "no --dry-run-json given"
-        with open(dry_run_json, encoding="utf-8") as f:
-            data = json.load(f)
-
-        def find_added(o, depth=0):
-            if isinstance(o, dict):
-                if "added" in o:
-                    return o["added"]
-                if depth < 3:
-                    for v in o.values():
-                        r = find_added(v, depth + 1)
-                        if r is not None:
-                            return r
-            return None
-        added = find_added(data)
-        if not isinstance(added, list):
-            return "fail", "no `added` list in the dry-run JSON"
-        got = set()
-        for a in added:
-            s = a if isinstance(a, str) else next((a[k] for k in ("path", "file", "relativePath", "name") if k in a), "")
-            got.add(re.sub(r"^\./", "", s))
-        want = {k.split("/", 1)[1] for k in outfiles if k.startswith("tenant/")}
-        miss, extra = sorted(want - got), sorted(got - want)
-        bad = []
-        if miss: bad.append(f"not in added: {miss[:5]}")
-        if extra: bad.append(f"added but not built: {extra[:5]}")
-        return ("fail", "; ".join(bad)) if bad else (P, f"{len(want)} files")
-    check(15, "dry_run_added_matches_tenant", c15)
+        folders = {"base"} | {"tenant/" + n for n in tnames
+                              if any(k.startswith(f"tenant/{n}/") for k in expected)}
+        given = {}
+        for folder, path in dry_runs.items():
+            fr = os.path.relpath(folder, out) if os.path.isabs(folder) else folder
+            given[re.sub(r"^\./", "", fr.replace(os.sep, "/").strip("/"))] = path
+        bad, notes = [], []
+        for f in sorted(set(given) - folders):
+            bad.append(f"dry-run given for {f}, which is not a folder to sync")
+        for f in sorted(folders - set(given)):
+            bad.append(f"no dry-run JSON for {f}")
+        for f in sorted(folders & set(given)):
+            want = {k[len(f) + 1:] for k in outfiles if k.startswith(f + "/")}
+            problems, note = check_dry_run(f, given[f], want, [outfiles[k] for k in outfiles if k.startswith(f + "/")])
+            bad += [f"{f}: {x}" for x in problems]
+            notes += [f"{f}: {note}"] if note else []
+        if bad:
+            return "fail", "; ".join(bad[:6])
+        return P, "; ".join(notes) or f"{len(folders)} folder(s)"
+    check(15, "dry_run_pages_match_each_synced_folder", c15)
 
     # 16
     def c16():
@@ -1212,8 +1374,19 @@ def verify(source, out, dry_run_json=None):
 
 # ---------------------------------------------------------------- cli
 
+def _parse_dry(items):
+    res = {}
+    for it in items:
+        if "=" not in it:
+            raise PrepError("--dry-run-json needs FOLDER=FILE, e.g. base=dry-base.json")
+        k, v = it.split("=", 1)
+        res[k] = v
+    return res
+
+
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="prep.py", description=__doc__.split("\n")[0])
+    ap = argparse.ArgumentParser(prog="prep.py", description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name, args in (("inventory", ("source", "out")), ("signals", ("out",)), ("approve", ("out",)),
                        ("build", ("source", "out")), ("verify", ("source", "out"))):
@@ -1221,14 +1394,16 @@ def main(argv=None):
         for a in args:
             p.add_argument(a)
         if name == "verify":
-            p.add_argument("--dry-run-json")
+            p.add_argument("--dry-run-json", action="append", metavar="FOLDER=FILE", default=[],
+                           help="one per synced folder: base or tenant/<name> (relative to <out>), then the saved "
+                                "`brainbox sync <folder> --dry-run --json` output")
     a = ap.parse_args(argv)
     try:
         if a.cmd == "inventory": res = cmd_inventory(a.source, a.out)
         elif a.cmd == "signals": res = cmd_signals(a.out)
         elif a.cmd == "approve": res = cmd_approve(a.out)
         elif a.cmd == "build": res = cmd_build(a.source, a.out)
-        else: res = verify(a.source, a.out, a.dry_run_json)
+        else: res = verify(a.source, a.out, _parse_dry(a.dry_run_json))
     except PrepError as ex:
         print(json.dumps({"error": str(ex)}, indent=2), file=sys.stdout)
         return 2

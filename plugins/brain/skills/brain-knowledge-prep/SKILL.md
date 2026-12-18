@@ -1,95 +1,44 @@
 ---
 name: brain-knowledge-prep
-description: "Use this skill when a folder or export of company files (Drive, zip, local folder) has to be sorted before it goes into BrainBox. It sorts files into the base brain (generic to the organization) and the tenant brain (specific to this customer or location), checks with the user what goes in and what stays out, flags personal data and anything that is not knowledge, and writes a clean folder plus an audit note for brain-ingest. Invoke for: prepare these files for the brain, organize this folder for BrainBox, onboard a company from its files."
+description: "Use this skill when a folder or export of company files (Drive, zip, local folder) has to be sorted before it goes into BrainBox. It puts what is worth keeping into the customer's shared (base) brain, optionally isolates some of it per location or end customer, checks with the user what goes in and what stays out, flags personal data and anything that is not knowledge, and writes a clean folder plus an audit note for brain-ingest. Invoke for: prepare these files for the brain, organize this folder for BrainBox, onboard a company from its files."
 ---
 
-# brain-knowledge-prep: Sort Files into the Base and Tenant Brains
+# brain-knowledge-prep: Sort Files into the Brain
 
-Goal: all of the company's context, organized properly in the base and tenant brains. Nothing is uploaded here; `brain-ingest` does that after the user approves.
+Goal: all of the company's context, organized properly in its brain. Nothing is uploaded here; `brain-ingest` does that after the user approves.
+
+**Definitions.** The **base** brain is the customer's shared brain: everything in it is visible to the whole company, and the company name belongs there. A **tenant** is an optional isolated brain for one location or end customer. Every tenant shares the base brain. Isolating is only worth it when information must not reach the others.
+
+Example, a franchise: policies, training and pricing are shared, so they go to base. One location's staff roster or local leads go to that location's tenant, but only if the customer chose to isolate. By default everything goes to base.
 
 ## Ground rules
 
 - **Work on a copy.** Never change the source. Write the output to a separate folder.
-- **The user decides what goes in.** If they have access to the folder, assume they own it. Suggest, never decide for them.
-- **Shared by default.** Assume everyone in the company can see what goes in. Say this up front: the brain becomes shared information, so they should watch for anything they would not want every employee to see. If that assumption is wrong for this company, help them split the content by audience before going further.
-- **Customers are company knowledge.** Names, accounts and deals are fine. Personal data (PII) is different: ask the user how to handle it (keep, redact, or leave out) rather than deciding.
+- **The user decides what goes in.** Suggest, never decide for them.
+- **Shared by default.** Say up front that everything in base is visible to everyone in the company. If that is wrong, help them split the source by audience first.
+- **Customers are company knowledge.** Names, accounts and deals are fine. Personal data (PII) is different: ask the user (keep, redact or leave out), do not decide.
 - **Never upload from this skill.** `brainbox sync --dry-run` is the only sync allowed here.
 
 ## Flow
 
-All state lives in one file, `<out>/manifest.json`, one row per source file. You and the user edit only the manifest; `scripts/prep.py` (Python 3, standard library) does everything else, so the same source and the same manifest always give the same output. The manifest is never uploaded.
+`scripts/prep.py` (next to this file) does everything deterministic: `inventory`, `signals`, `approve`, `build`, `verify`. Run `--help` for what it decides, what is yours to fill in, and the manifest fields. All state is `<out>/manifest.json`, one row per source file. Edit only the manifest; it is never uploaded.
 
-`scripts/` is next to this SKILL.md. Set `PREP=<this skill's folder>/scripts/prep.py` and always call `python3 -I "$PREP" ...` by that absolute path, never relative to the current folder. Every command prints JSON.
-
-### 0. Say up front
-
-The brain is shared: everyone in the company will see what goes in. If that is wrong for this company, help the user split the source by audience and run this flow once per audience.
-
-### 1. Look (script, then you)
-
-Run `python3 -I "$PREP" inventory <source> <out>`. It goes through the files in path order, and for each file the first rule that matches decides:
-
-1. Same hash as an earlier file: left out as `duplicate` (the shortest path is kept).
-2. Junk (`.DS_Store`, `~$` lock files, `.tmp`, empty files): left out as `junk`.
-3. Image, video or audio: left out as `media`, with an audit line saying the artifact exists. Zip: each file inside goes through these rules. Other binaries: left out as `unsupported`.
-4. Spreadsheet: csv and tsv are simple tables. An xlsx sheet with formulas, pivots, charts, merged headers or more than one table is `complex_sheet`: left out and flagged ("point to the underlying data?"), because we store information, not analysis. Each sheet of a simple xlsx becomes its own CSV.
-5. Document: text is extracted with `brainbox collect`. Little or no text (a scanned PDF) is flagged.
-6. Looks like a personal note (1:1, performance review, diary): marked `personal_note_candidate`.
-7. Every kept file is scanned for PII (email, phone, national ID, bank, card, date of birth, address). Only types and counts are recorded.
-
-It prints counts and the reorg signals. Then fill the model fields in the manifest:
-
-- `summary`: one line per row.
-- `proposed.dest`: `base` only if nothing in the file is specific to this company (generic training, templates). Otherwise `tenant`. If unsure, `tenant`, and say so in the plan.
-- `personal_note`: true or false on each candidate. Personal notes are left out; they belong in the owner's personal pages, loaded separately with `save_personal_page` (later).
-
-The script reads every file; you read inside a file only when one of these decisions needs it. Do not hunt for conflicting values or fix data.
-
-### 2. Propose and decide (user)
-
-Show a short table: file, proposed destination, note, with the flags and the PII types found. Ask the user in one batch:
-
-1. What goes in and what stays out. Offer your proposal as the default; they decide.
-2. PII: keep, redact or leave out, per type found.
-3. Which words only make sense for this company (company name, domain, customer names). They go in `tenant_terms` and must not appear in anything sent to base.
-4. Reorganize? Ask only if `inventory` (or `python3 -I "$PREP" signals <out>`) reported a signal: version clutter, junk folder names, too deep, too flat, a folder mixing base and tenant, or inconsistent naming. Say which signal fired ("12 files in `Sales/` are versions of 3 documents"). If they say yes, show a table of old path to new path, and apply only what they approve, in `final.target_path`. If no signal fired, keep the original layout and do not ask.
-
-Write the answers into the manifest (`final.dest` where it differs from your proposal, `pii_actions`, `tenant_terms`, `final.target_path`), then run `python3 -I "$PREP" approve <out>`. It refuses if anything is unanswered and records the approved hash.
-
-### 3. Build (script)
-
-Run `python3 -I "$PREP" build <source> <out>`. It refuses if the manifest changed after approval or the source changed since inventory. The source is never touched.
-
-```
-<out>/
-  manifest.json   the decisions (not uploaded)
-  base/
-  tenant/
-    audit.md      what went where, what was left out and why, what was flagged, user decisions
-```
-
-`audit.md` is generated from the manifest and travels with the tenant payload. It holds no file contents, only paths, destinations, reasons and the user's answers.
-
-### 4. Verify (script)
-
-Preview with `brainbox sync <out>/tenant --project <tenant project id> --dry-run --json > <out>/dry-run.json`, then run `python3 -I "$PREP" verify <source> <out> --dry-run-json <out>/dry-run.json`. It exits 0 only if every check passes:
-
-- Source: unchanged since inventory.
-- Manifest: one row per source file; every row has a destination and every left-out row a reason; every PII type has a decision; it is the approved manifest.
-- Output: exactly the approved files, nothing extra or missing; byte-identical on rebuild; no left-out or duplicate content; tables are CSV and documents markdown; no path escapes `<out>`.
-- Content: no PII left of the types the user chose to redact or leave out; no `tenant_terms` in base; `audit.md` matches the manifest and holds no PII.
-- Handoff: `brainbox --version` is 0.22.5 or later (if older, point to `brain-upgrade`); the dry-run `added` list is exactly the files in `tenant/`; the output is unchanged since build.
-
-Fix what fails and rerun. Tell the user about anything you cannot fix. Verify proves every decision was recorded, approved and applied; it cannot prove a judgment (base or tenant) was right, which is why the user approves the table.
-
-### 5. Approve, then hand off (user)
-
-Show the user the plan, the flags and the verify report, and ask for approval. Right before loading, run `verify` once more; if it fails, stop. Then:
+1. **Look.** Run `inventory`. Then fill in `summary` per row, `proposed.dest` (`base`, or `tenant:<name>` if tenants exist; when unsure, base, and say so) and `personal_note` on candidates. Read inside a file only when a decision needs it. Do not hunt for conflicting values or fix data.
+2. **Decide.** Show a table (file, proposed destination, note, flags, PII types found) and ask once:
+   - What goes in and what stays out.
+   - PII: keep, redact or leave out, per type.
+   - "Do you want any information kept in a separate brain per location or end customer?" Trade-off: isolated information can't be combined in an answer with other tenants' information. TODO-user-confirm: exact limitations wording. Only if yes: name the tenants, set each row to base or `tenant:<name>`, and ask per tenant for the company names that must not appear anywhere else (`terms`).
+   - Reorganize? Only if `inventory` or `signals` reported a signal. Say which fired, show the old to new path table, and on approval set `reorg` to `{approved: true, signals: [...]}` and the new `final.target_path`. `approve` refuses path changes without it.
+3. **Approve and build.** Write the answers into the manifest, run `approve`, then `build`.
+4. **Verify.** Per synced folder (`base`, each `tenant/<name>`) save `brainbox sync <folder> --project <project> --dry-run --json` to a file, then run `verify <source> <out> --dry-run-json <folder>=<file>` for each. It exits 0 only if everything passes. Fix what fails; tell the user what you cannot fix. Verify proves decisions were recorded and applied, not that a judgment was right, which is why the user approves the table.
+5. **Hand off.** Show the user the plan, flags and verify report. After approval, run `verify` once more; if it fails, stop.
 
 | Destination | How it is loaded |
 |---|---|
-| tenant | `brainbox sync <out>/tenant --project <tenant project id>`, then follow `brain-ingest`. |
-| base | Ready for a person to load. This skill does not load it. |
+| base (`<out>/base`) | `brainbox sync <out>/base --project <base project>`, then `brain-ingest`. |
+| tenant (`<out>/tenant/<name>`) | `brainbox sync <out>/tenant/<name> --project <that tenant's project>`, then `brain-ingest`. |
 | left out | Never loaded. |
 
-If anything in the manifest or the clean folder changes after approval, ask again: edit, then run `approve`, `build` and `verify` once more.
+`sync` rejects `--tenant`: a tenant is a project, so pass its project. Dry-run before a project exists reports `projectMissing: true`; that is expected, pass the name it will have. TODO-user-confirm: how a tenant project is created and linked to the base brain is not covered by `brainbox sync`, so create tenants in BrainBox first and do not rely on `--project` auto-create.
+
+If the manifest or the output changes after approval, ask again and rerun `approve`, `build` and `verify`.
