@@ -494,10 +494,10 @@ class NamingStyle(unittest.TestCase):
     def test_single_lowercase_word_is_not_a_style(self):
         sys.path.insert(0, os.path.dirname(PREP))
         import prep
-        self.assertIsNone(prep._style("atlanta"))
+        self.assertIsNone(prep._style("northside"))
         self.assertEqual(prep._style("staff-list"), "kebab")
         rows = [{"path": p, "proposed": {"dest": None, "target_path": p}, "final": {}, "kind": "document"}
-                for p in ("atlanta/hiring.md", "atlanta/sales.md", "atlanta/new-hires.md")]
+                for p in ("northside/hiring.md", "northside/sales.md", "northside/new-hires.md")]
         self.assertNotIn("inconsistent_naming", {s["signal"] for s in prep.reorg_signals(rows)})
 
 
