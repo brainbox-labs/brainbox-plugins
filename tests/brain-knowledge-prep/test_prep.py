@@ -92,6 +92,34 @@ def xlsx(sheets, chart=False, macros=False):
     return zip_bytes(parts)
 
 
+def tiny_png(shade):
+    import struct
+    import zlib
+    raw = b"".join(b"\x00" + bytes([shade, 0, 0]) * 4 for _ in range(4))
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 4, 4, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+
+
+def docx_with_images(paragraph):
+    """A docx with two inline pictures; `brainbox collect` turns them into data: URI images."""
+    def draw(i, rid):
+        return (f'<w:p><w:r><w:drawing><wp:inline><wp:extent cx="95250" cy="95250"/><wp:docPr id="{i}" name="Picture {i}" descr="figure {i}"/>'
+                '<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">'
+                f'<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:blipFill><a:blip r:embed="{rid}"/></pic:blipFill></pic:pic>'
+                '</a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>')
+    body = f"<w:p><w:r><w:t>{paragraph}</w:t></w:r></w:p>" + draw(1, "rId5") + "<w:p><w:r><w:t>Second figure follows.</w:t></w:r></w:p>" + draw(2, "rId6")
+    return zip_bytes([
+        ("[Content_Types].xml", f'<?xml version="1.0"?><Types xmlns="{CT}"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'),
+        ("_rels/.rels", f'<?xml version="1.0"?><Relationships xmlns="{PK}"><Relationship Id="rId1" Type="{R}/officeDocument" Target="word/document.xml"/></Relationships>'),
+        ("word/_rels/document.xml.rels", f'<?xml version="1.0"?><Relationships xmlns="{PK}"><Relationship Id="rId5" Type="{R}/image" Target="media/image1.png"/><Relationship Id="rId6" Type="{R}/image" Target="media/image2.png"/></Relationships>'),
+        ("word/document.xml", f'<?xml version="1.0"?><w:document xmlns:w="{W}" xmlns:r="{R}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>{body}</w:body></w:document>'),
+        ("word/media/image1.png", tiny_png(200)), ("word/media/image2.png", tiny_png(90)),
+    ])
+
+
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\rIHDR" + bytes(range(32))
 NO_TEXT_PDF = (b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n"
                b"3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R/Size 4>>\n%%EOF\n")
@@ -121,6 +149,11 @@ def build_fixture(root):
         "data/macros.xlsm": xlsx([("Sheet1", [["a", "b"], [1, 2]])], macros=True),
         "locations/riverside/roster.md": "# Riverside Branch staff roster\n\nOpening shift: Jane and Tom. Closing shift: Priya.\n",
         "locations/hilltop/leads.md": "# Hilltop Branch local leads\n\nThree schools and a gym asked for a quote this month.\n",
+        "docs/field-guide.docx": docx_with_images("Field guide with two inline figures."),
+        "docs/embedded.md": ("# Embedded\n\n![chart](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAE)\n\n"
+                             '<img alt="x" src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==">\n\n'
+                             "Inline: data:image/png;base64,iVBORw0KGgoAAAANSUhEUg== end of the page text.\n"),
+        "data/thumbs.csv": "id,thumb\n1,data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQ\n2,none\n",
         "scans/signed-contract.pdf": NO_TEXT_PDF,
         "hr/1-1 notes - Jane.md": "# 1:1 with Jane\n\nWe talked about goals and growth for next quarter.\n",
         "hr/onboarding-form.md": ("# Onboarding form (sample)\n\nName: Jane Sample\nEmail: jane.sample@example.com\n"
@@ -288,7 +321,7 @@ class PrepGolden(unittest.TestCase):
     def golden(self, pipe, golden_path):
         rc, rep = pipe.verify()
         self.assertEqual(rc, 0, json.dumps(rep, indent=1))
-        self.assertEqual([c["id"] for c in rep["checks"]], list(range(1, 17)))
+        self.assertEqual([c["id"] for c in rep["checks"]], list(range(1, 18)))
         self.assertTrue(all(c["status"] == "pass" for c in rep["checks"]), rep)
         got = normalized(jload(os.path.join(pipe.out, "manifest.json")))
         if os.environ.get("UPDATE_GOLDEN"):
@@ -342,6 +375,37 @@ class PrepGolden(unittest.TestCase):
         for gone in ("415 555", "1990-04-12", "Maple Street", "4111", "GB82"):
             self.assertNotIn(gone, form)
         self.assertIn("[REDACTED:card]", form)
+
+    def test_embedded_images_are_removed_counted_and_audited(self):
+        rows = self.rows(self.A)
+        self.assertEqual([rows[p]["embedded_images_removed"] for p in
+                          ("docs/field-guide.docx", "docs/embedded.md", "data/thumbs.csv", "docs/../data/prices.csv".replace("docs/../", ""))],
+                         [2, 3, 1, 0])
+        self.assertTrue(any("2 embedded image" in f for f in rows["docs/field-guide.docx"]["flags"]))
+        guide = os.path.join(self.A.out, "base", "docs", "field-guide.md")
+        with open(guide) as f:
+            text = f.read()
+        self.assertEqual(text.count("[image]"), 2)
+        self.assertLess(len(text), 200)
+        with open(os.path.join(self.A.out, "base", "docs", "embedded.md")) as f:
+            self.assertEqual(f.read().count("[image]"), 3)
+        with open(os.path.join(self.A.out, "base", "data", "thumbs.csv")) as f:
+            self.assertEqual(f.read(), "id,thumb\n1,[image]\n2,none\n")
+        with open(os.path.join(self.A.out, "base", "audit.md")) as f:
+            audit = f.read()
+        self.assertIn("`docs/field-guide.docx`: 2 embedded images removed", audit)
+        self.assertIn("`docs/embedded.md`: 3 embedded images removed", audit)
+        _, rep = self.A.verify()
+        self.assertEqual(rep["checks"][-1]["status"], "pass")
+
+    def test_neg_leftover_data_uri_fails_17(self):
+        _, src, out, dry = self.neg(self.A)
+        with open(os.path.join(out, "base", "docs", "embedded.md"), "a") as f:
+            f.write("![late](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQ)\n")
+        rc, rep = self.A.verify(src, out, dry)
+        self.assertEqual(rc, 1)
+        self.assertIn(17, failed(rep))
+        self.assertIn("embedded.md", detail(rep, 17))
 
     def test_dry_run_mapping_handles_real_shape(self):
         data = jload(self.B.dry["base"])

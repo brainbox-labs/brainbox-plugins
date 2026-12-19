@@ -2,6 +2,7 @@
   "files": [
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "ds_store",
       "final": {
         "dest": "out",
@@ -24,6 +25,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -46,6 +48,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -68,6 +71,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "docx",
       "final": {
         "dest": "base",
@@ -90,6 +94,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "xlsx",
       "final": {
         "dest": "out",
@@ -116,6 +121,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "xlsm",
       "final": {
         "dest": "out",
@@ -141,6 +147,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "csv",
       "final": {
         "dest": "base",
@@ -163,6 +170,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "csv",
       "final": {
         "dest": "base",
@@ -185,6 +193,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "csv",
       "final": {
         "dest": "base",
@@ -212,6 +221,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "xlsx",
       "final": {
         "dest": "base",
@@ -238,6 +248,82 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 1,
+      "ext": "csv",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "data/thumbs.csv"
+      },
+      "flags": [
+        "1 embedded image(s), removed at build"
+      ],
+      "kind": "table",
+      "path": "data/thumbs.csv",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "data/thumbs.csv"
+      },
+      "sha256": "fdafdd8189be438510c6e6293b1c3285f2b799020d85735a7bb99a4f45a5fe54",
+      "size": 68,
+      "summary": "fixture: thumbs.csv"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 3,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "docs/embedded.md"
+      },
+      "flags": [
+        "3 embedded image(s), removed at build"
+      ],
+      "kind": "document",
+      "path": "docs/embedded.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "docs/embedded.md"
+      },
+      "sha256": "b4888b3c2d32315b588997388e42941972b00bf06b25a48c7ac5ae5b9ae21b31",
+      "size": 220,
+      "summary": "fixture: embedded.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 2,
+      "ext": "docx",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "docs/field-guide.md"
+      },
+      "flags": [
+        "2 embedded image(s), removed at build"
+      ],
+      "kind": "document",
+      "path": "docs/field-guide.docx",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "docs/field-guide.md"
+      },
+      "sha256": "b1d42a767189cc57ac4977868f7b1ef6e50c4a146004427ad83cfe7f11843b60",
+      "size": 1748,
+      "summary": "fixture: field-guide.docx"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "txt",
       "final": {
         "dest": "out",
@@ -260,6 +346,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -282,6 +369,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -304,6 +392,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -326,6 +415,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -348,6 +438,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -370,6 +461,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -392,6 +484,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -414,6 +507,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -436,6 +530,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -458,6 +553,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -480,6 +576,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -502,6 +599,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -524,6 +622,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -546,6 +645,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -568,6 +668,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -590,6 +691,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -612,6 +714,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -634,6 +737,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -656,6 +760,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -678,6 +783,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -700,6 +806,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -722,6 +829,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -744,6 +852,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -766,6 +875,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -788,6 +898,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -810,6 +921,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -832,6 +944,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "out",
@@ -856,6 +969,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -903,6 +1017,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "out",
@@ -930,6 +1045,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -952,6 +1068,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -974,6 +1091,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "png",
       "final": {
         "dest": "out",
@@ -996,6 +1114,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "docx",
       "final": {
         "dest": "out",
@@ -1018,6 +1137,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -1040,6 +1160,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -1062,6 +1183,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -1084,6 +1206,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -1106,6 +1229,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -1128,6 +1252,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "pdf",
       "final": {
         "dest": "out",
@@ -1152,6 +1277,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "tmp",
       "final": {
         "dest": "out",
@@ -1174,6 +1300,7 @@
     },
     {
       "dup_of": "training/onboarding-basics.docx",
+      "embedded_images_removed": 0,
       "ext": "docx",
       "final": {
         "dest": "out",
@@ -1196,6 +1323,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "docx",
       "final": {
         "dest": "base",
@@ -1218,6 +1346,7 @@
     },
     {
       "dup_of": null,
+      "embedded_images_removed": 0,
       "ext": "md",
       "final": {
         "dest": "base",
@@ -1258,7 +1387,7 @@
       "inconsistent_naming"
     ]
   },
-  "source_tree_hash": "4ab0273cf8a70e8f3343316e25385f0b21fa478a9b75971adc3684a91c257dc4",
+  "source_tree_hash": "10527f8349c342102b0861fe187239fbdf158bf260d14ac46eec55ad62b3e1cc",
   "tenants": [],
   "version": 1
 }

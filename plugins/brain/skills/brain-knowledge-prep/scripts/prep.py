@@ -31,12 +31,13 @@ unset means base), `personal_note` (true/false on candidates), `final.dest` wher
 `approve` refuses unanswered or unapproved decisions and records the approved hash. `build` refuses if the manifest
 or the source changed.
 
-`verify` runs 16 named checks and exits 0 only if all pass: 1 source unchanged, 2 one row per file, 3 valid dest
+`verify` runs 17 named checks and exits 0 only if all pass: 1 source unchanged, 2 one row per file, 3 valid dest
 and reason, 4 PII actions, 5 approved hash, 6 output set equals the manifest, 7 byte-identical rebuild, 8 no
 left-out or duplicate content, 9 csv/md only, 10 safe paths, 11 no PII of redact/out types, 12 no tenant's terms
 in base or another tenant, 13 audit note matches, 14 brainbox >= 0.22.5, 15 sync dry-run per folder matches
 (pass `--dry-run-json base=<file>` and `tenant/<name>=<file>`, each from `brainbox sync <folder> --project <p>
---dry-run --json`; projectMissing is accepted), 16 output unchanged since build.
+--dry-run --json`; projectMissing is accepted), 16 output unchanged since build, 17 no embedded data URIs left in the output (build removes them, e.g. images a docx
+brings along; the count per file is `embedded_images_removed`).
 """
 from __future__ import annotations
 
@@ -336,6 +337,28 @@ def is_junk(rel, size):
     if name.lower().endswith(".tmp") or "__MACOSX" in parts[:-1]:
         return True
     return False
+
+
+# ---------------------------------------------------------------- embedded data URIs
+
+_IMG_MD = re.compile(r"!\[[^\]]*\]\(\s*<?data:[^)]*\)")
+_IMG_TAG = re.compile(r"(?i)<img\b[^>]*\bsrc\s*=\s*[\"']?data:[^>]*>")
+_DATA_B64 = re.compile(r"(?i)data:([\w.+-]+/[\w.+-]+)(?:;[\w=.+-]+)*;base64,[A-Za-z0-9+/=_-]{16,}")
+DATA_URI_LEFT = re.compile(r"(?i)data:[a-z]+/[a-z0-9.+-]+[;,]")
+
+
+def strip_embedded(text):
+    """Replace data-URI images (markdown, <img>) and any other base64 data URI. Returns (text, count)."""
+    n = 0
+
+    def sub(rx, repl, t):
+        nonlocal n
+        t, k = rx.subn(repl, t)
+        n += k
+        return t
+    text = sub(_IMG_MD, "[image]", text)
+    text = sub(_IMG_TAG, "[image]", text)
+    return sub(_DATA_B64, lambda mo: "[image]" if mo.group(1).lower().startswith("image/") else "[embedded data]", text), n
 
 
 # ---------------------------------------------------------------- PII
@@ -784,6 +807,15 @@ def generate_audit(m):
     lines += ["", "## Personal data decisions", ""]
     acts = m.get("pii_actions") or {}
     lines += [f"- {t}: {acts[t]}" for t in sorted(acts)] or ["- none found"]
+    lines += ["", "## Embedded images removed", ""]
+    imgs = [f"- {shown(r['path'])}: {r['embedded_images_removed']} embedded images removed" for r in base
+            if r.get("embedded_images_removed")]
+    for n in names:
+        mine = [r for r in tenant if r["final"]["dest"] == "tenant:" + n and r.get("embedded_images_removed")]
+        if mine:
+            imgs.append(f"- {n}: {sum(r['embedded_images_removed'] for r in mine)} embedded images removed "
+                        f"from {len(mine)} file(s)")
+    lines += imgs or ["- none"]
     changed = sum(1 for r in rows if r["final"]["dest"] != "out" and
                   r["final"].get("target_path") != r["proposed"].get("target_path"))
     lines += ["", "## Folder layout", "",
@@ -837,7 +869,7 @@ def cmd_inventory(source, out):
             ext = e.rel.rpartition(".")[2].lower() if "." in e.rel.rpartition("/")[2] else ""
             rows.append({"path": e.rel, "sha256": sha256_file(e.path), "size": size, "ext": ext,
                          "mtime": e.mtime, "kind": None, "summary": None, "pii": [], "dup_of": None,
-                         "flags": [], "personal_note": None,
+                         "flags": [], "personal_note": None, "embedded_images_removed": 0,
                          "proposed": {"dest": None, "target_path": None, "reason": None},
                          "final": {"dest": None, "target_path": None, "reason": None}})
         paths = {e.rel: e.path for e in ws.entries}
@@ -897,6 +929,13 @@ def cmd_inventory(source, out):
                     r["flags"].append("extract_failed")
                 texts[r["path"]] = [got.get(r["path"]) or ""]
         for r in live:
+            if r["path"] in texts:  # embedded images would bloat the page and fake PII hits: count and drop them first
+                cleaned = [strip_embedded(t) for t in texts[r["path"]]]
+                texts[r["path"]] = [t for t, _ in cleaned]
+                r["embedded_images_removed"] = sum(n for _, n in cleaned)
+                if r["embedded_images_removed"]:
+                    r["flags"].append(f"{r['embedded_images_removed']} embedded image(s), removed at build")
+        for r in live:
             if r["proposed"]["dest"] == "out":
                 continue
             ts = texts.get(r["path"], [""])
@@ -940,7 +979,7 @@ def cmd_inventory(source, out):
             flags = ["symlink: follow or leave out?"] + ([f"link problem: {l.problem}"] if l.problem else [])
             rows.append({"path": l.rel, "sha256": sha256_bytes(("link:" + l.target).encode()), "size": 0, "ext": "",
                          "mtime": l.mtime, "kind": "symlink", "summary": None, "pii": [], "dup_of": None,
-                         "flags": flags, "personal_note": None, "link_target": l.target, "link_problem": l.problem,
+                         "flags": flags, "personal_note": None, "embedded_images_removed": 0, "link_target": l.target, "link_problem": l.problem,
                          "symlink_action": act, "followed": act == "follow" and not l.problem,
                          "proposed": {"dest": "out", "target_path": None, "reason": "symlink"},
                          "final": {"dest": None, "target_path": None, "reason": None}})
@@ -1121,6 +1160,7 @@ def build_outputs(ws, m):
         if len(outs) != len(texts):
             raise PrepError(f"{r['path']}: expected {len(outs)} output(s), source gave {len(texts)}")
         for rel, text in zip(outs, texts):
+            text, _ = strip_embedded(text)
             files[f"{dest_part(r['final']['dest'])}/{rel}"] = redact(text, red).encode("utf-8")
     files["base/audit.md"] = generate_audit(m).encode("utf-8")
     return files
@@ -1474,6 +1514,12 @@ def verify(source, out, dry_runs=None):
             return "fail", "no out_hash recorded; build has not run"
         return (P, "") if out_tree_hash(out) == m["out_hash"] else ("fail", "out/ changed since build")
     check(16, "out_hash_matches_build", c16)
+
+    # 17 (appended; ids 1-16 stay stable)
+    def c17():
+        bad = [k for k, p in outfiles.items() if os.path.isfile(p) and DATA_URI_LEFT.search(_read(p).decode("utf-8", "replace"))]
+        return ("fail", f"embedded data URIs left in: {bad[:5]}") if bad else (P, "")
+    check(17, "no_embedded_data_uris_in_output", c17)
 
     results.sort(key=lambda r: r["id"])
     return {"ok": all(r["status"] != "fail" for r in results), "checks": results}
