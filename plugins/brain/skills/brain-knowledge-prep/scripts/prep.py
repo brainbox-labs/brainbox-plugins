@@ -43,6 +43,7 @@ from __future__ import annotations
 import argparse
 import csv
 import datetime
+import errno
 import hashlib
 import io
 import json
@@ -58,7 +59,7 @@ import xml.etree.ElementTree as ET
 
 MIN_BRAINBOX = (0, 22, 5)
 OUT_REASONS = ["duplicate", "junk", "media", "complex_sheet", "personal_note",
-               "unsupported", "user_excluded", "no_text"]
+               "unsupported", "user_excluded", "no_text", "symlink"]
 TENANT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._-]{0,63}$")
 SIGNALS = ["version_clutter", "junk_folder_names", "too_deep", "too_flat", "mixed_folder", "inconsistent_naming"]
 PII_ACTIONS = ["keep", "redact", "out"]
@@ -134,9 +135,67 @@ def walk_files(root):
     return sorted(found)
 
 
-def source_tree_hash(source):
-    lines = [f"{rel}\0{sha256_file(os.path.join(source, rel))}" for rel in walk_files(source)]
-    return sha256_bytes("\n".join(lines).encode())
+class Link:
+    def __init__(self, rel, target, problem, mtime):
+        self.rel, self.target, self.problem, self.mtime = rel, target, problem, mtime
+
+
+def walk_links(root):
+    """Symlinks (to files or folders) under root, not followed, as sorted posix relpaths."""
+    found = []
+    for dp, dns, fns in os.walk(root, followlinks=False):
+        dns.sort()
+        for n in dns + fns:
+            p = os.path.join(dp, n)
+            if os.path.islink(p):
+                found.append(os.path.relpath(p, root).replace(os.sep, "/"))
+    return sorted(found)
+
+
+def link_info(p, chain, outdir):
+    """(target, problem, real). problem: broken, loop, inside_out or None."""
+    target = os.readlink(p)
+    try:
+        os.stat(p)
+    except OSError as ex:
+        return target, "loop" if ex.errno == errno.ELOOP else "broken", None
+    real = os.path.realpath(p)
+    if os.path.isdir(real) and any(real == c or c.startswith(real + os.sep) for c in chain):
+        return target, "loop", real
+    if outdir and (real == outdir or real.startswith(outdir + os.sep) or outdir.startswith(real + os.sep)):
+        return target, "inside_out", real
+    if not (os.path.isfile(real) or os.path.isdir(real)):
+        return target, "broken", real
+    return target, None, real
+
+
+def _scan(root, prefix, follow, outdir, chain, files, links):
+    """Collect files [(rel, path)] and links. A link is followed only if follow is None (hashing) or lists it."""
+    for rel in walk_files(root):
+        files.append((prefix + rel, os.path.join(root, rel)))
+    for rel in walk_links(root):
+        p, lrel = os.path.join(root, rel), prefix + rel
+        target, problem, real = link_info(p, chain, outdir)
+        links.append(Link(lrel, target, problem, int(os.lstat(p).st_mtime)))
+        if follow is not None and lrel not in follow:
+            continue
+        if problem:
+            if follow is None:
+                continue
+            raise PrepError(f"cannot follow symlink {lrel} -> {target}: {problem.replace('_', ' ')}; leave it out")
+        if os.path.isdir(real):
+            _scan(real, lrel + "/", follow, outdir, chain + [real], files, links)
+        else:
+            files.append((lrel, real))
+
+
+def source_tree_hash(source, outdir=None):
+    """Covers files, symlinks (by target) and the content behind every resolvable symlink."""
+    files, links = [], []
+    _scan(source, "", None, os.path.realpath(outdir) if outdir else None, [os.path.realpath(source)], files, links)
+    lines = [(rel, f"{rel}\0{sha256_file(p)}") for rel, p in files]
+    lines += [(l.rel, f"{l.rel}\0link:{l.target}") for l in links]
+    return sha256_bytes("\n".join(x for _, x in sorted(lines)).encode())
 
 
 def out_tree_hash(out):
@@ -207,16 +266,17 @@ def _expand_zip(path, rel, scratch, depth, entries, counter):
     return True
 
 
-def enumerate_source(source, scratch):
-    entries, counter = [], [0]
-    for rel in walk_files(source):
-        p = os.path.join(source, rel)
+def enumerate_source(source, scratch, follow=(), outdir=None):
+    """Return (entries, links). Symlinks are never followed unless listed in follow."""
+    entries, counter, files, links = [], [0], [], []
+    _scan(source, "", set(follow), outdir, [os.path.realpath(source)], files, links)
+    for rel, p in sorted(files):
         if rel.lower().endswith(".zip") and zipfile.is_zipfile(p):
             if _expand_zip(p, rel, scratch, 1, entries, counter):
                 continue
         entries.append(Entry(rel, p, int(os.stat(p).st_mtime)))
     entries.sort(key=lambda e: e.rel)
-    return entries
+    return entries, sorted(links, key=lambda l: l.rel)
 
 
 # ---------------------------------------------------------------- type detection
@@ -705,7 +765,9 @@ def generate_audit(m):
     lines += [f"- {n}: {sum(1 for r in tenant if r['final']['dest'] == 'tenant:' + n)} file(s)" for n in names] \
         or ["- none: everything is in base"]
     lines += ["", "## Left out", ""]
-    lines += [f"- {shown(r['path'])}: {r['final']['reason']}" for r in out] or ["- none"]
+    lines += [f"- {shown(r['path'])}: {r['final']['reason']}"
+              + (" (followed; its contents are listed separately)" if r.get("symlink_action") == "follow" else "")
+              for r in out] or ["- none"]
     lines += ["", "## Flagged", ""]
     flagged = []
     for r in out:
@@ -731,13 +793,18 @@ def generate_audit(m):
 
 # ---------------------------------------------------------------- workspace / row building
 
+def follow_set(m):
+    return {r["path"] for r in m["files"] if r.get("symlink_action") == "follow"}
+
+
 class Workspace:
-    def __init__(self, source):
-        self.source = os.path.abspath(source)
+    def __init__(self, source, follow=(), outdir=None):
+        self.source, self.follow = os.path.abspath(source), follow
+        self.outdir = os.path.realpath(outdir) if outdir else None
 
     def __enter__(self):
         self.tmp = tempfile.mkdtemp(prefix="prep-")
-        self.entries = enumerate_source(self.source, self.tmp)
+        self.entries, self.links = enumerate_source(self.source, self.tmp, self.follow, self.outdir)
         self.by_rel = {e.rel: e for e in self.entries}
         return self
 
@@ -758,7 +825,12 @@ def cmd_inventory(source, out):
         raise PrepError(f"source is not a folder: {source}")
     if brainbox_version() is None:
         raise PrepError("brainbox is not installed or not on PATH")
-    with Workspace(source) as ws:
+    try:
+        old = load_manifest(out)
+    except (PrepError, ValueError):
+        old = None
+    oldrows = {r["path"]: r for r in (old or {}).get("files", [])}
+    with Workspace(source, follow_set(old) if old else (), out) as ws:
         rows = []
         for e in ws.entries:
             size = os.path.getsize(e.path)
@@ -851,24 +923,51 @@ def cmd_inventory(source, out):
                 for r in g:
                     if r["proposed"]["target_path"].lower() != r["path"].lower():
                         r["proposed"]["target_path"] = r["path"] + (".md" if r["kind"] != "table" else ".csv")
+        for r in rows:  # a rerun keeps the model's work on files that did not change
+            o = oldrows.get(r["path"])
+            if o and o.get("sha256") == r["sha256"]:
+                r["summary"], r["personal_note"] = o.get("summary"), o.get("personal_note")
+                if r["proposed"]["dest"] is None:
+                    r["proposed"]["dest"] = o["proposed"].get("dest")
+        by_path = {r["path"]: r for r in rows}
+        for l in ws.links:
+            o = oldrows.get(l.rel) or {}
+            act = o.get("symlink_action") if o.get("link_target") == l.target else None
+            if l.rel in by_path and act == "follow":   # a followed file link is its content row; it keeps the decision
+                by_path[l.rel].update(link_target=l.target, symlink_action="follow", followed=True)
+                by_path[l.rel]["flags"].append("via symlink")
+                continue
+            flags = ["symlink: follow or leave out?"] + ([f"link problem: {l.problem}"] if l.problem else [])
+            rows.append({"path": l.rel, "sha256": sha256_bytes(("link:" + l.target).encode()), "size": 0, "ext": "",
+                         "mtime": l.mtime, "kind": "symlink", "summary": None, "pii": [], "dup_of": None,
+                         "flags": flags, "personal_note": None, "link_target": l.target, "link_problem": l.problem,
+                         "symlink_action": act, "followed": act == "follow" and not l.problem,
+                         "proposed": {"dest": "out", "target_path": None, "reason": "symlink"},
+                         "final": {"dest": None, "target_path": None, "reason": None}})
+        if ws.links:
+            rows.sort(key=lambda r: r["path"])
         types = sorted({p["type"] for r in kept for p in r["pii"]}, key=PII_TYPES.index)
-        m = {"version": 1, "source_tree_hash": source_tree_hash(source),
+        m = {"version": 1, "source_tree_hash": source_tree_hash(source, out),
              "brainbox_version": brainbox_version(),
              "approved_hash": None, "out_hash": None,
              "pii_actions": {t: None for t in types}, "tenants": [],
              "reorg": {"approved": False, "signals": []},
              "files": rows}
         m["reorg"]["signals"] = [x["signal"] for x in reorg_signals(rows)]
+        if old:
+            m["pii_actions"] = {t: (old.get("pii_actions") or {}).get(t) for t in types}
+            m["tenants"] = old.get("tenants") or []
         save_manifest(out, m)
     counts = {}
     for r in m["files"]:
         key = r["proposed"]["reason"] if r["proposed"]["dest"] == "out" else "kept"
         counts[key] = counts.get(key, 0) + 1
     return {"manifest": os.path.join(out, "manifest.json"), "files": len(m["files"]), "counts": counts,
-            "pii_types_found": types,
+            "pii_types_found": types, "symlinks": len(ws.links),
             "needs_model": ["summary (all rows)",
                             "proposed.dest base | tenant:<name> (unset means base; only if tenants are defined)",
                             "personal_note true|false on personal_note_candidate rows",
+                            "symlink_action follow|out on every symlink row (after follow, rerun inventory)",
                             "pii_actions per type", "tenants [{name, terms[]}] (empty unless the user isolates)"],
             "reorg_signals": reorg_signals(m["files"])}
 
@@ -931,6 +1030,14 @@ def cmd_approve(out):
     for r in m["files"]:
         p = r["proposed"]
         f = r.setdefault("final", {})
+        if r.get("link_target") is not None:
+            act, why = r.get("symlink_action"), f"{r['path']} -> {r.get('link_target')}"
+            if act not in ("follow", "out"):
+                errors.append(f"{why}: symlink needs a decision, set symlink_action to follow or out")
+            elif act == "follow" and r.get("link_problem"):
+                errors.append(f"{why}: cannot follow a {r['link_problem'].replace('_', ' ')} link, set symlink_action to out")
+            elif act == "follow" and not r.get("followed"):
+                errors.append(f"{why}: run inventory again so the target is processed")
         dest = f.get("dest") or p.get("dest") or "base"
         if not valid_dest(dest, names):
             errors.append(f"{r['path']}: dest must be base, out or tenant:<a name in tenants>, got {dest!r}")
@@ -994,7 +1101,7 @@ def build_outputs(ws, m):
     acts = m.get("pii_actions") or {}
     red = {t for t, a in acts.items() if a == "redact"}
     kept = [r for r in m["files"] if r["final"]["dest"] != "out"]
-    missing = [r["path"] for r in m["files"] if r["path"] not in ws.by_rel]
+    missing = [r["path"] for r in m["files"] if r["kind"] != "symlink" and r["path"] not in ws.by_rel]
     if missing:
         raise PrepError(f"source files missing: {missing[:5]}")
     docs = [(r["path"], ws.by_rel[r["path"]].path) for r in kept if r["kind"] in ("document", "personal_note_candidate")]
@@ -1037,13 +1144,13 @@ def cmd_build(source, out):
         raise PrepError("manifest is not approved; run approve first")
     if manifest_hash(m) != m["approved_hash"]:
         raise PrepError("manifest changed after approval; get approval again")
-    if source_tree_hash(source) != m["source_tree_hash"]:
+    if source_tree_hash(source, out) != m["source_tree_hash"]:
         raise PrepError("source changed since inventory; run inventory again")
     if not _resolved(m):
         raise PrepError("manifest has unresolved rows; run approve")
     if not isinstance(m.get("tenants"), list):
         raise PrepError("manifest has no tenants list; run inventory again")
-    with Workspace(source) as ws:
+    with Workspace(source, follow_set(m), out) as ws:
         files = build_outputs(ws, m)
     for part in ("base", "tenant"):
         shutil.rmtree(os.path.join(out, part), ignore_errors=True)
@@ -1150,16 +1257,16 @@ def verify(source, out, dry_runs=None):
 
     P = "pass"
 
-    with Workspace(source) as ws:
+    with Workspace(source, follow_set(m), out) as ws:
         # 1
         def c1():
-            now = source_tree_hash(source)
+            now = source_tree_hash(source, out)
             return (P, "") if now == m.get("source_tree_hash") else ("fail", "source tree hash differs from the manifest")
         check(1, "source_tree_unchanged", c1)
 
         # 2
         def c2():
-            src = {e.rel for e in ws.entries}
+            src = {e.rel for e in ws.entries} | {l.rel for l in ws.links}
             have = [r["path"] for r in rows]
             dup = sorted({p for p in have if have.count(p) > 1})
             miss, orphan = sorted(src - set(have)), sorted(set(have) - src)

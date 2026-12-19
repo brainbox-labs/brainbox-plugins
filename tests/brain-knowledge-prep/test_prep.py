@@ -490,6 +490,126 @@ class PrepGolden(unittest.TestCase):
         self.assertIn("tenant:Nowhere", res["error"])
 
 
+@unittest.skipUnless(have_brainbox() and hasattr(os, "symlink"), "needs brainbox and symlinks")
+class Symlinks(unittest.TestCase):
+    """Symlinks are never skipped silently: each is a row that needs a decision."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="prep-link-")
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.src, self.out, ext = (os.path.join(self.tmp, n) for n in ("src", "out", "ext"))
+        for rel, text in {"src/plain.md": "# Plain\n\nA regular file next to the links, long enough to keep.\n",
+                          "ext/linked-doc.md": "# Linked doc\n\nThis file lives outside the source and is linked in.\n",
+                          "ext/folder/a.md": "# Folder note A\n\nFirst note inside a linked folder, long enough.\n",
+                          "ext/folder/b.md": "# Folder note B\n\nSecond note inside a linked folder, long enough.\n"}.items():
+            fp = os.path.join(self.tmp, *rel.split("/"))
+            os.makedirs(os.path.dirname(fp), exist_ok=True)
+            with open(fp, "w") as f:
+                f.write(text)
+        with open(os.path.join(ext, "bundle.zip"), "wb") as f:
+            f.write(zip_bytes([("inner.md", "# Inner\n\nA document inside a zip that is reached through a symlink.\n")]))
+        os.makedirs(self.out)
+        for name, target in {"file-link.md": "../ext/linked-doc.md", "folder-link": "../ext/folder",
+                             "zip-link.zip": "../ext/bundle.zip", "broken.md": "../ext/missing.md",
+                             "loop-a": "loop-b", "loop-b": "loop-a", "up-link": ".", "out-link": "../out"}.items():
+            os.symlink(target, os.path.join(self.src, name))
+
+    def inventory(self):
+        rc, res = run("inventory", self.src, self.out)
+        self.assertEqual(rc, 0, res)
+        return res
+
+    def edit(self, **actions):
+        p = os.path.join(self.out, "manifest.json")
+        m = jload(p)
+        for r in m["files"]:
+            if r["path"] in actions:
+                r["symlink_action"] = actions[r["path"]]
+            if r["kind"] == "symlink" and r["path"] not in actions and r.get("symlink_action") is None:
+                r["symlink_action"] = "out"
+        jdump(m, p)
+
+    def test_every_link_is_a_row_and_undecided_links_block_approve(self):
+        res = self.inventory()
+        self.assertEqual(res["symlinks"], 8)
+        rows = {r["path"]: r for r in jload(os.path.join(self.out, "manifest.json"))["files"]}
+        self.assertEqual(rows["zip-link.zip"]["kind"], "symlink")
+        self.assertEqual(rows["zip-link.zip"]["link_target"], "../ext/bundle.zip")
+        self.assertEqual(rows["zip-link.zip"]["proposed"], {"dest": "out", "target_path": None, "reason": "symlink"})
+        self.assertEqual({p: rows[p]["link_problem"] for p in ("broken.md", "loop-a", "up-link", "out-link", "file-link.md")},
+                         {"broken.md": "broken", "loop-a": "loop", "up-link": "loop", "out-link": "inside_out", "file-link.md": None})
+        self.assertNotIn("zip-link.zip/inner.md", rows)               # never followed silently
+        rc, err = run("approve", self.out)
+        self.assertEqual(rc, 2)
+        self.assertIn("folder-link -> ../ext/folder: symlink needs a decision", err["error"])
+
+    def test_follow_refused_for_broken_loop_and_inside_out(self):
+        self.inventory()
+        self.edit(**{"broken.md": "follow", "loop-a": "follow", "up-link": "follow", "out-link": "follow"})
+        rc, err = run("approve", self.out)
+        self.assertEqual(rc, 2)
+        for msg in ("broken link", "loop link", "inside out link"):
+            self.assertIn(msg, err["error"])
+        rc, err = run("inventory", self.src, self.out)                 # the rerun refuses too, with the reason
+        self.assertEqual(rc, 2)
+        self.assertIn("cannot follow symlink", err["error"])
+
+    def test_follow_requires_a_rerun_of_inventory(self):
+        self.inventory()
+        self.edit(**{"file-link.md": "follow"})
+        rc, err = run("approve", self.out)
+        self.assertEqual(rc, 2)
+        self.assertIn("run inventory again", err["error"])
+
+    def test_leave_out_run_is_green_and_builds_only_real_files(self):
+        self.inventory()
+        self.edit()
+        rc, res = run("approve", self.out)
+        self.assertEqual(rc, 0, res)
+        self.assertEqual(run("build", self.src, self.out)[0], 0)
+        rows = {r["path"]: r for r in jload(os.path.join(self.out, "manifest.json"))["files"]}
+        self.assertTrue(all(rows[p]["final"] == {"dest": "out", "target_path": None, "reason": "symlink"}
+                            for p in rows if rows[p]["kind"] == "symlink"))
+        with open(os.path.join(self.out, "base", "audit.md")) as f:
+            self.assertIn("`zip-link.zip`: symlink", f.read())
+        self.assertEqual(sorted(os.listdir(os.path.join(self.out, "base"))), ["audit.md", "plain.md"])
+        rc, rep = run("verify", self.src, self.out)
+        self.assertEqual(failed(rep), [])
+        self.assertEqual(rc, 0)
+
+    def test_follow_run_builds_the_targets_files(self):
+        self.inventory()
+        self.edit(**{"file-link.md": "follow", "folder-link": "follow", "zip-link.zip": "follow"})
+        rc, res = run("inventory", self.src, self.out)                 # rerun: the decisions are carried over
+        self.assertEqual(rc, 0, res)
+        rows = {r["path"]: r for r in jload(os.path.join(self.out, "manifest.json"))["files"]}
+        for p in ("file-link.md", "folder-link/a.md", "folder-link/b.md", "zip-link.zip/inner.md"):
+            self.assertIn(p, rows)
+        self.assertTrue(rows["folder-link"]["followed"])
+        self.assertEqual(run("approve", self.out)[0], 0)
+        self.assertEqual(run("build", self.src, self.out)[0], 0)
+        got = sorted(os.path.relpath(os.path.join(d, f), os.path.join(self.out, "base"))
+                     for d, _, fs in os.walk(os.path.join(self.out, "base")) for f in fs)
+        self.assertEqual(got, ["audit.md", "file-link.md", "folder-link/a.md", "folder-link/b.md", "plain.md",
+                               "zip-link/inner.md"])
+        rc, rep = run("verify", self.src, self.out)
+        self.assertEqual((rc, failed(rep)), (0, []))
+        with open(os.path.join(self.tmp, "ext", "folder", "a.md"), "a") as f:   # content behind a link is covered by check 1
+            f.write("changed\n")
+        rc, rep = run("verify", self.src, self.out)
+        self.assertIn(1, failed(rep))
+
+    def test_check_2_counts_a_new_link(self):
+        self.inventory()
+        self.edit()
+        run("approve", self.out)
+        run("build", self.src, self.out)
+        os.symlink("../ext/linked-doc.md", os.path.join(self.src, "late-link.md"))
+        rc, rep = run("verify", self.src, self.out)
+        self.assertIn(2, failed(rep))
+        self.assertIn("late-link.md", detail(rep, 2))
+
+
 class NamingStyle(unittest.TestCase):
     def test_single_lowercase_word_is_not_a_style(self):
         sys.path.insert(0, os.path.dirname(PREP))
