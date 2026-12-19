@@ -120,7 +120,11 @@ def canon(obj):
 
 
 def manifest_hash(m):
-    return sha256_bytes(canon({k: v for k, v in m.items() if k not in ("approved_hash", "out_hash")}).encode())
+    """Hash of the manifest without approved_hash/out_hash and without row flags (display-only notes for the
+    user, e.g. 'new file' after a rerun; they carry no decision)."""
+    d = {k: v for k, v in m.items() if k not in ("approved_hash", "out_hash")}
+    d["files"] = [{k: v for k, v in r.items() if k != "flags"} for r in m["files"]]
+    return sha256_bytes(canon(d).encode())
 
 
 def walk_files(root):
@@ -849,6 +853,75 @@ def _heading_text(text):
     return " ".join(lines[:3])
 
 
+# Every manifest field is either a decision (written by the model or user, carried over on a rerun) or derived
+# (recomputed by the script). A test fails if a field is in neither list, so a new field must be classified.
+ROW_DECISION = {"summary", "personal_note", "symlink_action", "proposed", "final"}   # proposed.dest; final.*
+ROW_DERIVED = {"path", "sha256", "size", "ext", "mtime", "kind", "pii", "dup_of", "flags", "sheets",
+               "embedded_images_removed", "link_target", "link_problem", "followed"}   # and proposed.target_path/reason
+TOP_DECISION = {"pii_actions", "tenants", "reorg"}
+TOP_DERIVED = {"version", "source_tree_hash", "brainbox_version", "approved_hash", "out_hash", "files"}
+
+
+def carry_decisions(old, rows):
+    """Rerun: for files whose sha256 is unchanged, keep every user/model decision field:
+    summary, personal_note, proposed.dest, final.dest (a user override or user_excluded) and final.target_path.
+    (symlink_action is carried where the link rows are built; pii_actions, tenants and reorg at manifest level.)
+    Script-derived fields are recomputed, and a changed script verdict wins over a carried decision."""
+    stats = {"carried": 0, "reset": 0, "new": 0, "gone": 0, "decisions_changed": 0}
+    oldrows = {r["path"]: r for r in old.get("files", [])}
+    oacts = old.get("pii_actions") or {}
+    for r in rows:
+        o = oldrows.pop(r["path"], None)
+        if o is None:
+            stats["new"] += 1
+            r["flags"].append("new file: needs a decision")
+            continue
+        if o.get("sha256") != r["sha256"]:
+            stats["reset"] += 1
+            r["flags"].append("changed since the last inventory: needs a decision")
+            continue
+        stats["carried"] += 1
+        np, op, of = r["proposed"], o.get("proposed") or {}, o.get("final") or {}
+        r["summary"], r["personal_note"] = o.get("summary"), o.get("personal_note")
+        if (op.get("dest") == "out") != (np.get("dest") == "out") or op.get("reason") != np.get("reason"):
+            stats["decisions_changed"] += 1
+            r["flags"].append("decision changed by rerun")
+        if np["dest"] == "out":
+            continue  # the script's verdict wins
+        if np["dest"] is None and op.get("dest") != "out":
+            np["dest"] = op.get("dest")
+        pii_out = any(oacts.get(x["type"]) == "out" for x in o.get("pii", []))
+        if of.get("dest") == "out":
+            if of.get("reason") == "user_excluded" and not pii_out:
+                r["final"].update(dest="out", reason="user_excluded")
+        elif of.get("dest") and of["dest"] != (op.get("dest") or "base"):
+            r["final"]["dest"] = of["dest"]
+        if of.get("target_path") and of["target_path"] != op.get("target_path") and r["final"]["dest"] != "out":
+            r["final"]["target_path"] = of["target_path"]
+    stats["gone"] = len(oldrows)
+    return stats
+
+
+def _valid_target(t):
+    return isinstance(t, str) and t != "" and not t.startswith("/") and "\\" not in t and ".." not in t.split("/")
+
+
+def carry_reorg(old, m):
+    """Keep reorg = {approved, signals} only if every carried target_path is still valid."""
+    oreorg = old.get("reorg")
+    if not isinstance(oreorg, dict):
+        return "n/a"
+    bad = [r["path"] for r in m["files"] if r["final"].get("target_path") and not _valid_target(r["final"]["target_path"])]
+    if oreorg.get("approved") is True and bad:
+        for r in m["files"]:
+            if r["path"] in bad:
+                r["final"]["target_path"] = None
+        m["reorg"]["reset_reason"] = f"{len(bad)} carried target_path(s) are no longer valid, e.g. {bad[0]}"
+        return "reset: " + m["reorg"]["reset_reason"]
+    m["reorg"] = {k: oreorg[k] for k in oreorg if k != "reset_reason"}
+    return "kept" if oreorg.get("approved") else "n/a"
+
+
 def cmd_inventory(source, out):
     source, out = os.path.abspath(source), os.path.abspath(out)
     if out == source or out.startswith(source + os.sep) or source.startswith(out + os.sep):
@@ -962,12 +1035,6 @@ def cmd_inventory(source, out):
                 for r in g:
                     if r["proposed"]["target_path"].lower() != r["path"].lower():
                         r["proposed"]["target_path"] = r["path"] + (".md" if r["kind"] != "table" else ".csv")
-        for r in rows:  # a rerun keeps the model's work on files that did not change
-            o = oldrows.get(r["path"])
-            if o and o.get("sha256") == r["sha256"]:
-                r["summary"], r["personal_note"] = o.get("summary"), o.get("personal_note")
-                if r["proposed"]["dest"] is None:
-                    r["proposed"]["dest"] = o["proposed"].get("dest")
         by_path = {r["path"]: r for r in rows}
         for l in ws.links:
             o = oldrows.get(l.rel) or {}
@@ -985,6 +1052,7 @@ def cmd_inventory(source, out):
                          "final": {"dest": None, "target_path": None, "reason": None}})
         if ws.links:
             rows.sort(key=lambda r: r["path"])
+        stats = carry_decisions(old, rows) if old else None
         types = sorted({p["type"] for r in kept for p in r["pii"]}, key=PII_TYPES.index)
         m = {"version": 1, "source_tree_hash": source_tree_hash(source, out),
              "brainbox_version": brainbox_version(),
@@ -996,13 +1064,14 @@ def cmd_inventory(source, out):
         if old:
             m["pii_actions"] = {t: (old.get("pii_actions") or {}).get(t) for t in types}
             m["tenants"] = old.get("tenants") or []
+            stats["reorg"] = carry_reorg(old, m)
         save_manifest(out, m)
     counts = {}
     for r in m["files"]:
         key = r["proposed"]["reason"] if r["proposed"]["dest"] == "out" else "kept"
         counts[key] = counts.get(key, 0) + 1
     return {"manifest": os.path.join(out, "manifest.json"), "files": len(m["files"]), "counts": counts,
-            "pii_types_found": types, "symlinks": len(ws.links),
+            "pii_types_found": types, "symlinks": len(ws.links), "rerun": stats,
             "needs_model": ["summary (all rows)",
                             "proposed.dest base | tenant:<name> (unset means base; only if tenants are defined)",
                             "personal_note true|false on personal_note_candidate rows",

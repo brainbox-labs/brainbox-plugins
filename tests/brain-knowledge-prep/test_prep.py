@@ -674,6 +674,115 @@ class Symlinks(unittest.TestCase):
         self.assertIn("late-link.md", detail(rep, 2))
 
 
+@unittest.skipUnless(have_brainbox() and hasattr(os, "symlink"), "needs brainbox and symlinks")
+class Rerun(unittest.TestCase):
+    """Rerunning inventory must not drop a user or model decision for a file that did not change."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="prep-rerun-")
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.src, self.out = os.path.join(self.tmp, "src"), os.path.join(self.tmp, "out")
+        build_fixture(self.src)
+        os.makedirs(os.path.join(self.tmp, "ext"))
+        with open(os.path.join(self.tmp, "ext", "linked.md"), "w") as f:
+            f.write("# Linked\n\nA file that lives outside the source and is reached through a link.\n")
+        os.symlink("../ext", os.path.join(self.src, "ext-link"))
+        self.mp = os.path.join(self.out, "manifest.json")
+        self.assertEqual(run("inventory", self.src, self.out)[0], 0)
+
+    def row(self, m, path):
+        return next(r for r in m["files"] if r["path"] == path)
+
+    def decide(self):
+        """Use every decision field, approve, and return the approved manifest."""
+        m = jload(self.mp)
+        self.row(m, "ext-link")["symlink_action"] = "follow"
+        jdump(m, self.mp)
+        self.assertEqual(run("inventory", self.src, self.out)[0], 0)
+        apply_decisions(self.mp, True)                       # summary, personal_note, proposed.dest, pii_actions, tenants
+        m = jload(self.mp)
+        self.row(m, "flat/item-02.md")["final"]["dest"] = "out"                    # user_excluded
+        self.row(m, "flat/item-03.md")["final"]["dest"] = "tenant:Hilltop"         # override
+        self.row(m, "flat/item-04.md")["final"]["target_path"] = "flat/renamed-04.md"   # reorg move
+        m["reorg"] = {"approved": True, "signals": ["too_flat"]}
+        jdump(m, self.mp)
+        rc, res = run("approve", self.out)
+        self.assertEqual(rc, 0, res)
+        return jload(self.mp)
+
+    @staticmethod
+    def decisions(m):
+        rows = {r["path"]: (r["summary"], r["personal_note"], r.get("symlink_action"), r["proposed"]["dest"],
+                            r["final"]["dest"], r["final"]["reason"], r["final"]["target_path"]) for r in m["files"]}
+        return rows, m["pii_actions"], m["tenants"], m["reorg"]
+
+    def test_unchanged_rerun_keeps_every_decision_and_the_approved_hash(self):
+        before = self.decide()
+        h1 = before["approved_hash"]
+        rc, res = run("inventory", self.src, self.out)
+        self.assertEqual(rc, 0, res)
+        self.assertEqual(res["rerun"], {"carried": len(before["files"]), "reset": 0, "new": 0, "gone": 0,
+                                        "decisions_changed": 0, "reorg": "kept"})
+        rc, res = run("approve", self.out)
+        self.assertEqual(rc, 0, res)
+        after = jload(self.mp)
+        self.assertEqual(self.decisions(after), self.decisions(before))
+        self.assertEqual(after["approved_hash"], h1)
+        self.assertEqual(self.row(after, "flat/item-02.md")["final"]["reason"], "user_excluded")
+        self.assertEqual(self.row(after, "flat/item-04.md")["final"]["target_path"], "flat/renamed-04.md")
+
+    def test_edited_file_resets_only_its_row(self):
+        before = self.decide()
+        with open(os.path.join(self.src, "flat", "item-05.md"), "a") as f:
+            f.write("An edit after the decisions were made.\n")
+        with open(os.path.join(self.src, "brand-new.md"), "w") as f:
+            f.write("# New\n\nA file that did not exist at the last inventory, long enough to keep.\n")
+        rc, res = run("inventory", self.src, self.out)
+        self.assertEqual(rc, 0, res)
+        self.assertEqual((res["rerun"]["reset"], res["rerun"]["new"], res["rerun"]["carried"]),
+                         (1, 1, len(before["files"]) - 1))
+        after = jload(self.mp)
+        edited = self.row(after, "flat/item-05.md")
+        self.assertIsNone(edited["summary"])
+        self.assertEqual(edited["final"]["dest"], None)
+        self.assertIn("changed since the last inventory: needs a decision", edited["flags"])
+        self.assertIn("new file: needs a decision", self.row(after, "brand-new.md")["flags"])
+        b, a = self.decisions(before)[0], self.decisions(after)[0]
+        same = lambda d: {k: v for k, v in d.items() if k not in ("flat/item-05.md", "brand-new.md")}
+        self.assertEqual(same(b)["flat/item-02.md"], same(a)["flat/item-02.md"])
+        self.assertEqual(self.row(after, "flat/item-04.md")["final"]["target_path"], "flat/renamed-04.md")
+
+    def test_script_verdict_wins_and_is_flagged(self):
+        self.decide()
+        with open(os.path.join(self.src, "a.md"), "wb") as out_f, open(os.path.join(self.src, "flat", "item-03.md"), "rb") as in_f:
+            out_f.write(in_f.read())                          # a shorter-path copy: item-03 becomes the duplicate
+        rc, res = run("inventory", self.src, self.out)
+        self.assertEqual(res["rerun"]["decisions_changed"], 1)
+        row = self.row(jload(self.mp), "flat/item-03.md")
+        self.assertEqual((row["proposed"]["reason"], row["final"]["dest"]), ("duplicate", None))   # override dropped
+        self.assertIn("decision changed by rerun", row["flags"])
+
+    def test_reorg_is_reset_when_a_carried_path_is_invalid(self):
+        self.decide()
+        m = jload(self.mp)
+        self.row(m, "flat/item-04.md")["final"]["target_path"] = "../escape.md"
+        jdump(m, self.mp)
+        rc, res = run("inventory", self.src, self.out)
+        self.assertTrue(res["rerun"]["reorg"].startswith("reset:"), res["rerun"])
+        after = jload(self.mp)
+        self.assertFalse(after["reorg"]["approved"])
+        self.assertIn("no longer valid", after["reorg"]["reset_reason"])
+        self.assertIsNone(self.row(after, "flat/item-04.md")["final"]["target_path"])
+
+    def test_every_manifest_field_is_classified_as_decision_or_derived(self):
+        sys.path.insert(0, os.path.dirname(PREP))
+        import prep
+        m = self.decide()
+        row_keys = set().union(*(r.keys() for r in m["files"]))
+        self.assertEqual(row_keys - prep.ROW_DECISION - prep.ROW_DERIVED, set(), "classify new row fields in prep.py")
+        self.assertEqual(set(m) - prep.TOP_DECISION - prep.TOP_DERIVED, set(), "classify new manifest fields in prep.py")
+
+
 class NamingStyle(unittest.TestCase):
     def test_single_lowercase_word_is_not_a_style(self):
         sys.path.insert(0, os.path.dirname(PREP))
