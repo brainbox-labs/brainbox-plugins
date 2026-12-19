@@ -1,0 +1,1406 @@
+{
+  "files": [
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "ds_store",
+      "final": {
+        "dest": "out",
+        "reason": "junk",
+        "target_path": null
+      },
+      "flags": [],
+      "kind": "junk",
+      "path": ".DS_Store",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": "out",
+        "reason": "junk",
+        "target_path": null
+      },
+      "sha256": "c60d20d511de9eb88cd842833d175fc7cb79c6fe54fb4f3f4265b144ec39e7a6",
+      "size": 8,
+      "summary": "fixture: .DS_Store"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "Misc/old-pricing.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "Misc/old-pricing.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "Misc/old-pricing.md"
+      },
+      "sha256": "01ae97a4563d673ffb89d78ec5735d3f5f3ec7da390e08a075c87a180e32e559",
+      "size": 69,
+      "summary": "fixture: old-pricing.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "bundle/faq.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "bundle.zip/faq.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "bundle/faq.md"
+      },
+      "sha256": "c98c813ae37e482f51c93876dd1274af7ff7a75f8047b78197ecdd676bd29296",
+      "size": 75,
+      "summary": "fixture: faq.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "docx",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "bundle/pricing-notes.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "bundle.zip/pricing-notes.docx",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "bundle/pricing-notes.md"
+      },
+      "sha256": "fe26e6a214136bd24b1e7b1dff2285aa19c6beccadc78f0e193cf8c71a1a1def",
+      "size": 876,
+      "summary": "fixture: pricing-notes.docx"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "xlsx",
+      "final": {
+        "dest": "out",
+        "reason": "complex_sheet",
+        "target_path": null
+      },
+      "flags": [
+        "point to the source data?",
+        "complex: chart",
+        "complex: formula"
+      ],
+      "kind": "spreadsheet",
+      "path": "data/forecast.xlsx",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": "out",
+        "reason": "complex_sheet",
+        "target_path": null
+      },
+      "sha256": "1d750c875a992c2cfe98158761c2b5c79614819150654b17a7cedb4a7e438613",
+      "size": 1637,
+      "summary": "fixture: forecast.xlsx"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "xlsm",
+      "final": {
+        "dest": "out",
+        "reason": "complex_sheet",
+        "target_path": null
+      },
+      "flags": [
+        "point to the source data?",
+        "complex: macros"
+      ],
+      "kind": "spreadsheet",
+      "path": "data/macros.xlsm",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": "out",
+        "reason": "complex_sheet",
+        "target_path": null
+      },
+      "sha256": "7114cf4601b1775583ebee7736d6aaa9975f18b8a6c8524321d1f60ebb88a968",
+      "size": 1507,
+      "summary": "fixture: macros.xlsm"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "csv",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "data/prices.csv"
+      },
+      "flags": [],
+      "kind": "table",
+      "path": "data/prices.csv",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "data/prices.csv"
+      },
+      "sha256": "5be8d0e0e37bb483c881069d0de1f0960b472e2f98676f6a0e46b38960315a4d",
+      "size": 51,
+      "summary": "fixture: prices.csv"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "csv",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "data/prospects.csv"
+      },
+      "flags": [],
+      "kind": "table",
+      "path": "data/prospects.csv",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "data/prospects.csv"
+      },
+      "sha256": "40562f2367e6fa353b72fd74e73039633645b588ca6a9eb9268ea649d754ed72",
+      "size": 66,
+      "summary": "fixture: prospects.csv"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "csv",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "data/staff-directory.csv"
+      },
+      "flags": [],
+      "kind": "table",
+      "path": "data/staff-directory.csv",
+      "personal_note": null,
+      "pii": [
+        {
+          "count": 2,
+          "type": "email"
+        }
+      ],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "data/staff-directory.csv"
+      },
+      "sha256": "4d482327ff55c23738adc947ed1a61de644b7a24a8e0b7c7cd9932418bed80bf",
+      "size": 81,
+      "summary": "fixture: staff-directory.csv"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "xlsx",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "data/stock.csv"
+      },
+      "flags": [],
+      "kind": "spreadsheet",
+      "path": "data/stock.xlsx",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "data/stock.csv"
+      },
+      "sha256": "8a82c91f5666ae02ad10ead1885eb181a21f4b60e61e852b1d2cd24914980887",
+      "sheets": [
+        "Stock",
+        "Suppliers"
+      ],
+      "size": 1781,
+      "summary": "fixture: stock.xlsx"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 1,
+      "ext": "csv",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "data/thumbs.csv"
+      },
+      "flags": [
+        "1 embedded image(s), removed at build"
+      ],
+      "kind": "table",
+      "path": "data/thumbs.csv",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "data/thumbs.csv"
+      },
+      "sha256": "fdafdd8189be438510c6e6293b1c3285f2b799020d85735a7bb99a4f45a5fe54",
+      "size": 68,
+      "summary": "fixture: thumbs.csv"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 3,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "docs/embedded.md"
+      },
+      "flags": [
+        "3 embedded image(s), removed at build"
+      ],
+      "kind": "document",
+      "path": "docs/embedded.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "docs/embedded.md"
+      },
+      "sha256": "b4888b3c2d32315b588997388e42941972b00bf06b25a48c7ac5ae5b9ae21b31",
+      "size": 220,
+      "summary": "fixture: embedded.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 2,
+      "ext": "docx",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "docs/field-guide.md"
+      },
+      "flags": [
+        "2 embedded image(s), removed at build"
+      ],
+      "kind": "document",
+      "path": "docs/field-guide.docx",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "docs/field-guide.md"
+      },
+      "sha256": "b1d42a767189cc57ac4977868f7b1ef6e50c4a146004427ad83cfe7f11843b60",
+      "size": 1748,
+      "summary": "fixture: field-guide.docx"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "txt",
+      "final": {
+        "dest": "out",
+        "reason": "junk",
+        "target_path": null
+      },
+      "flags": [],
+      "kind": "junk",
+      "path": "empty.txt",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": "out",
+        "reason": "junk",
+        "target_path": null
+      },
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0,
+      "summary": "fixture: empty.txt"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "flat/item-01.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "flat/item-01.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "flat/item-01.md"
+      },
+      "sha256": "5eb89b63cdba86406c5b46c10dc8f0b4e7d357b2ceaf1d6381114186492625b3",
+      "size": 72,
+      "summary": "fixture: item-01.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "flat/item-02.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "flat/item-02.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "flat/item-02.md"
+      },
+      "sha256": "b7b8d3840713b433e1448bf6240a61976498cc7e45ad88ca2685997adb2e6002",
+      "size": 72,
+      "summary": "fixture: item-02.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "flat/item-03.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "flat/item-03.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "flat/item-03.md"
+      },
+      "sha256": "bbc746a5c60058d4e792b89425cfcf62a2e8d2269a69c0b2da5288576ef52ff8",
+      "size": 72,
+      "summary": "fixture: item-03.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "flat/item-04.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "flat/item-04.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "flat/item-04.md"
+      },
+      "sha256": "1323093cd775b3cdb04e801a0e16a06745a13e835501f9bbb8fc61a794205a5c",
+      "size": 72,
+      "summary": "fixture: item-04.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "flat/item-05.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "flat/item-05.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "flat/item-05.md"
+      },
+      "sha256": "9a7d41c33c849cf7c902bb440a8d02dce0d0a20263cf2924c4aa3d48027dfe50",
+      "size": 72,
+      "summary": "fixture: item-05.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "flat/item-06.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "flat/item-06.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "flat/item-06.md"
+      },
+      "sha256": "91efd1b622f2be2357b1496ad57697a14ac62029056cf32b34ab07befe3d9730",
+      "size": 72,
+      "summary": "fixture: item-06.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "flat/item-07.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "flat/item-07.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "flat/item-07.md"
+      },
+      "sha256": "e42dcf220a18ddaa37acfbb94fe7f732e8790961860b81ea9a67052148dd0492",
+      "size": 72,
+      "summary": "fixture: item-07.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "flat/item-08.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "flat/item-08.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "flat/item-08.md"
+      },
+      "sha256": "44249b6c8005729e50d6393c0590deab6d5d591fe7984574456c9404009aa406",
+      "size": 72,
+      "summary": "fixture: item-08.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "flat/item-09.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "flat/item-09.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "flat/item-09.md"
+      },
+      "sha256": "a812c49bfd8e62d06521d25f368ac4e33ebb66d05cd60927abd1603abd700ee0",
+      "size": 72,
+      "summary": "fixture: item-09.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "flat/item-10.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "flat/item-10.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "flat/item-10.md"
+      },
+      "sha256": "e9446e1f41da3fca84ab1431551dd06e443e82dab759f87c061a5c8c3c7e368a",
+      "size": 74,
+      "summary": "fixture: item-10.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "flat/item-11.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "flat/item-11.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "flat/item-11.md"
+      },
+      "sha256": "b8390217687d9d4026cbbefec082e6527e027f3758305f57bc7c6f86f2a093d1",
+      "size": 74,
+      "summary": "fixture: item-11.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "flat/item-12.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "flat/item-12.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "flat/item-12.md"
+      },
+      "sha256": "ccdc15c8eb2158dda39e1bbc81dd4446883527410607e994857e415fd993ae8a",
+      "size": 74,
+      "summary": "fixture: item-12.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "flat/item-13.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "flat/item-13.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "flat/item-13.md"
+      },
+      "sha256": "b680015fb3c12faff7d8fa0e84ff99d0a2bcbeb63a6eaadbdd12531042fa4c67",
+      "size": 74,
+      "summary": "fixture: item-13.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "flat/item-14.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "flat/item-14.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "flat/item-14.md"
+      },
+      "sha256": "20ebcb605d93f5218a10d529f54846dc46f08f84715f1115a81f6b248f04f08e",
+      "size": 74,
+      "summary": "fixture: item-14.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "flat/item-15.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "flat/item-15.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "flat/item-15.md"
+      },
+      "sha256": "7fbbecbf779d42acfb302c0c3f531a902076627096d2a1dd1e9edfff5c33cfc0",
+      "size": 74,
+      "summary": "fixture: item-15.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "flat/item-16.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "flat/item-16.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "flat/item-16.md"
+      },
+      "sha256": "5b649f149e32893b3bba683612b85083063ae32b0988598abc88c74722c63de7",
+      "size": 74,
+      "summary": "fixture: item-16.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "flat/item-17.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "flat/item-17.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "flat/item-17.md"
+      },
+      "sha256": "d7b144964a4febc8ebda60bd2c689d084d25083a6f6256a96066c65bae408335",
+      "size": 74,
+      "summary": "fixture: item-17.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "flat/item-18.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "flat/item-18.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "flat/item-18.md"
+      },
+      "sha256": "561e7d4618bc2af4f2563275ac9e2013d0945390357979f04185ae3da4fe3717",
+      "size": 74,
+      "summary": "fixture: item-18.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "flat/item-19.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "flat/item-19.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "flat/item-19.md"
+      },
+      "sha256": "7cc541987c8419a536485314cc80082c851cb70c1bcc68acd7af408ad7fc381c",
+      "size": 74,
+      "summary": "fixture: item-19.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "flat/item-20.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "flat/item-20.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "flat/item-20.md"
+      },
+      "sha256": "62f63355fc7037406423236e9d0ca00b39d91b8340963f8ac5d3e908d03d13e3",
+      "size": 74,
+      "summary": "fixture: item-20.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "flat/item-21.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "flat/item-21.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "flat/item-21.md"
+      },
+      "sha256": "75d08550d6ce4dc3c28434d74ecfe7972cb18533199f4117b6be9ecc966b908e",
+      "size": 74,
+      "summary": "fixture: item-21.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "flat/item-22.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "flat/item-22.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "flat/item-22.md"
+      },
+      "sha256": "a1a1f6927646fa37fed888ac3b2fae7a576189a4aed20894c66453555dd14ac8",
+      "size": 74,
+      "summary": "fixture: item-22.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "flat/item-23.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "flat/item-23.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "flat/item-23.md"
+      },
+      "sha256": "a100fbc4ecd3f1407880d8f54ca963ad1ac78613bd36419b6a186ca2faba5dbc",
+      "size": 74,
+      "summary": "fixture: item-23.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "flat/item-24.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "flat/item-24.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "flat/item-24.md"
+      },
+      "sha256": "222a3508a39e1c8b9e055e06d78fe1d34d45c05d4b489f4d8fe970b5b2f824d7",
+      "size": 74,
+      "summary": "fixture: item-24.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "flat/item-25.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "flat/item-25.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "flat/item-25.md"
+      },
+      "sha256": "e0fb81bf3c1f7b62b54de3d0ca360f0cb2c276a033d936bc0b8dadb62265707f",
+      "size": 74,
+      "summary": "fixture: item-25.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "flat/item-26.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "flat/item-26.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "flat/item-26.md"
+      },
+      "sha256": "640dd95a7a3767cb6ac23624bbd59c26db830c116f8d613b71b0995b024586dc",
+      "size": 74,
+      "summary": "fixture: item-26.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "out",
+        "reason": "personal_note",
+        "target_path": null
+      },
+      "flags": [
+        "confirm personal note"
+      ],
+      "kind": "personal_note_candidate",
+      "path": "hr/1-1 notes - Jane.md",
+      "personal_note": true,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "hr/1-1 notes - Jane.md"
+      },
+      "sha256": "ce4d060d0b48c32e6cc1b22007ea74e376457b7d1c6c2aa74a9df1a2e868ebb0",
+      "size": 68,
+      "summary": "fixture: 1-1 notes - Jane.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "hr/onboarding-form.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "hr/onboarding-form.md",
+      "personal_note": null,
+      "pii": [
+        {
+          "count": 1,
+          "type": "email"
+        },
+        {
+          "count": 1,
+          "type": "iban_bank"
+        },
+        {
+          "count": 1,
+          "type": "card"
+        },
+        {
+          "count": 1,
+          "type": "date_of_birth"
+        },
+        {
+          "count": 1,
+          "type": "home_address"
+        },
+        {
+          "count": 1,
+          "type": "phone"
+        }
+      ],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "hr/onboarding-form.md"
+      },
+      "sha256": "eaea49bd5ac6283824609d8a106c89c1d586c80536599cdc626e76d8d6814456",
+      "size": 237,
+      "summary": "fixture: onboarding-form.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "out",
+        "reason": "user_excluded",
+        "target_path": null
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "hr/tax-form-sample.md",
+      "personal_note": null,
+      "pii": [
+        {
+          "count": 1,
+          "type": "national_id"
+        }
+      ],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "hr/tax-form-sample.md"
+      },
+      "sha256": "26ab6a10410e697c298b08ab574324e631c0078d2c71e8434a32c8e4c2bd3d45",
+      "size": 82,
+      "summary": "fixture: tax-form-sample.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "tenant:Hilltop",
+        "reason": null,
+        "target_path": "locations/hilltop/leads.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "locations/hilltop/leads.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": "tenant:Hilltop",
+        "reason": null,
+        "target_path": "locations/hilltop/leads.md"
+      },
+      "sha256": "1d6012fd8da8b06085d1d8a0debbab14df6819a1bccf61d4a562354eda0d4a98",
+      "size": 84,
+      "summary": "fixture: leads.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "tenant:Riverside",
+        "reason": null,
+        "target_path": "locations/riverside/roster.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "locations/riverside/roster.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": "tenant:Riverside",
+        "reason": null,
+        "target_path": "locations/riverside/roster.md"
+      },
+      "sha256": "a12e7723e1e4b218ac2f2c4af0f6dfcab1c7e3d16aebf6d65f19dd7b478fb53c",
+      "size": 84,
+      "summary": "fixture: roster.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "png",
+      "final": {
+        "dest": "out",
+        "reason": "media",
+        "target_path": null
+      },
+      "flags": [],
+      "kind": "media",
+      "path": "media/logo.png",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": "out",
+        "reason": "media",
+        "target_path": null
+      },
+      "sha256": "de1075dc4f7d4a88863f7efbca13c7c54ef64ee9b532ade8be3c82bf1d11f1d5",
+      "size": 48,
+      "summary": "company logo"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "docx",
+      "final": {
+        "dest": "out",
+        "reason": "junk",
+        "target_path": null
+      },
+      "flags": [],
+      "kind": "junk",
+      "path": "notes/~$draft.docx",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": "out",
+        "reason": "junk",
+        "target_path": null
+      },
+      "sha256": "0c030586945fe504b604ecc2e875c38ede400cd5cd73da9730302162e6b02c6f",
+      "size": 4,
+      "summary": "fixture: ~$draft.docx"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "ops/regional/east/store-12/checklists/opening.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "ops/regional/east/store-12/checklists/opening.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "ops/regional/east/store-12/checklists/opening.md"
+      },
+      "sha256": "f150151d4061cd794ac1f109539693a3910ac961d67b33754b052913ef4b5d5b",
+      "size": 78,
+      "summary": "fixture: opening.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "policies/Returns Policy.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "policies/Returns Policy.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "policies/Returns Policy.md"
+      },
+      "sha256": "b302627f171b6d78b9d639fd35702ed475697b0ddc4cc2ac66145631960a2546",
+      "size": 79,
+      "summary": "fixture: Returns Policy.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "policies/refund-policy.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "policies/refund-policy.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "policies/refund-policy.md"
+      },
+      "sha256": "7a4fd6b232d6fa44b1a4a24600fb6e52fde8a9e5aef5aa97b510ac481fffc3b7",
+      "size": 68,
+      "summary": "fixture: refund-policy.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "policies/refund-policy_final.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "policies/refund-policy_final.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "policies/refund-policy_final.md"
+      },
+      "sha256": "a1593dc37ab33d9a1ca856fd925d1a31937ac9b96f69d7d52985c5a932ae6f13",
+      "size": 84,
+      "summary": "fixture: refund-policy_final.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "policies/refund-policy_v2.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "policies/refund-policy_v2.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "policies/refund-policy_v2.md"
+      },
+      "sha256": "ec42b32517593d13c10046db58c466e0a1397713edfe96d17ae16b3f5f6d6736",
+      "size": 78,
+      "summary": "fixture: refund-policy_v2.md"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "pdf",
+      "final": {
+        "dest": "out",
+        "reason": "no_text",
+        "target_path": null
+      },
+      "flags": [
+        "no_text"
+      ],
+      "kind": "document",
+      "path": "scans/signed-contract.pdf",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": "out",
+        "reason": "no_text",
+        "target_path": null
+      },
+      "sha256": "d5e25e83c8415981201c74a04fd2fedd4aebf96fe88c62ef0e37c573fdda618c",
+      "size": 200,
+      "summary": "fixture: signed-contract.pdf"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "tmp",
+      "final": {
+        "dest": "out",
+        "reason": "junk",
+        "target_path": null
+      },
+      "flags": [],
+      "kind": "junk",
+      "path": "tmp/scratch.tmp",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": "out",
+        "reason": "junk",
+        "target_path": null
+      },
+      "sha256": "2a45f5653d63c628c016b12199c638d0da0a5174767ecb70322f9a6d9f71b4a0",
+      "size": 12,
+      "summary": "fixture: scratch.tmp"
+    },
+    {
+      "dup_of": "training/onboarding-basics.docx",
+      "embedded_images_removed": 0,
+      "ext": "docx",
+      "final": {
+        "dest": "out",
+        "reason": "duplicate",
+        "target_path": null
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "training/backup/onboarding-basics-backup.docx",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": "out",
+        "reason": "duplicate",
+        "target_path": null
+      },
+      "sha256": "791907677d65aef7403e75791b828bd98b167b97bf07ba33d19abb32f2ef03fe",
+      "size": 897,
+      "summary": "fixture: onboarding-basics-backup.docx"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "docx",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "training/onboarding-basics.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "training/onboarding-basics.docx",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "training/onboarding-basics.md"
+      },
+      "sha256": "791907677d65aef7403e75791b828bd98b167b97bf07ba33d19abb32f2ef03fe",
+      "size": 897,
+      "summary": "fixture: onboarding-basics.docx"
+    },
+    {
+      "dup_of": null,
+      "embedded_images_removed": 0,
+      "ext": "md",
+      "final": {
+        "dest": "base",
+        "reason": null,
+        "target_path": "training/store-visit-notes.md"
+      },
+      "flags": [],
+      "kind": "document",
+      "path": "training/store-visit-notes.md",
+      "personal_note": null,
+      "pii": [],
+      "proposed": {
+        "dest": null,
+        "reason": null,
+        "target_path": "training/store-visit-notes.md"
+      },
+      "sha256": "9211e5876a43d58935bf098d8c6b29b0402d8cf721c19e447087ba6162b712ab",
+      "size": 79,
+      "summary": "fixture: store-visit-notes.md"
+    }
+  ],
+  "pii_actions": {
+    "card": "redact",
+    "date_of_birth": "redact",
+    "email": "keep",
+    "home_address": "redact",
+    "iban_bank": "redact",
+    "national_id": "out",
+    "phone": "redact"
+  },
+  "reorg": {
+    "approved": false,
+    "signals": [
+      "version_clutter",
+      "junk_folder_names",
+      "too_deep",
+      "too_flat",
+      "inconsistent_naming"
+    ]
+  },
+  "source_tree_hash": "10527f8349c342102b0861fe187239fbdf158bf260d14ac46eec55ad62b3e1cc",
+  "tenants": [
+    {
+      "name": "Riverside",
+      "terms": [
+        "Riverside Branch"
+      ]
+    },
+    {
+      "name": "Hilltop",
+      "terms": [
+        "Hilltop Branch"
+      ]
+    }
+  ],
+  "version": 1
+}

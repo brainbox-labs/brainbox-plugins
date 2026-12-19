@@ -27,6 +27,7 @@ The CLI runs via `npx -y @brainbox-labs/cli@latest <cmd>`, or as `brainbox <cmd>
 | Meeting notes, emails, support tickets, Slack threads (raw events) | **Process events** (below) |
 | A folder of docs to keep in step with the Brain (a repo's `kb/` or `docs/`) | **Sync** (below) |
 | Files to merge into a reusable Agent Skill | **Agent Skill** (below) |
+| A customer's messy export (duplicates, conflicting values, sensitive notes) | Run `brain-knowledge-prep` first; it ends with a signed-off folder to load from here |
 
 A one-off set of documents goes to one-shot ingest; a folder that keeps changing goes to sync, so you never re-ingest it by hand. If unsure: recent, time-stamped day-to-day content goes to process events; structural, schema or policy content goes to one-shot ingest.
 
@@ -86,7 +87,7 @@ A sync root owns its namespace and everything under it (unless `--flat`). The se
 
 ### What sync picks up
 
-Sync reads `md`, `markdown`, `txt`, `html`, `htm`, `pdf` and `docx`. Dot-directories and `node_modules` are skipped, so never write generated output under `.brainbox/`. Anything else (JSON, CSV, exports) has to be converted to markdown **before** you sync; `--transform` only rewrites files sync already picks up, it does not add new ones.
+Sync reads `md`, `markdown`, `txt`, `html`, `htm`, `pdf` and `docx`, and, with CLI 0.22.5 or later, `xlsx`, `csv` and `tsv` (one page per sheet; a long table arrives as several "part N of M" pages). Older CLIs ignore spreadsheets silently: they are missing from the result and nothing warns, so check `brainbox --version`. Dot-directories and `node_modules` are skipped, so never write generated output under `.brainbox/`. Anything else (JSON, exports) has to be converted to markdown **before** you sync; `--transform` only rewrites files sync already picks up, it does not add new ones.
 
 ### Frontmatter and links
 
@@ -136,7 +137,7 @@ brainbox repo meta approve                         # only after user review
 
 Other options: `--profile-data[=full]` adds column statistics (derived stats, not raw rows; `full` also sends up to 50 distinct values per column, so check `brainbox profile preview` first if a column may hold PII). `brainbox meta ingest mcp <url>` stages an MCP server.
 
-**Customer tenants:** commands that resolve org/project accept `--tenant <name>` instead of `--project <name>`. Use it when the user gives a tenant name: tenant overlay projects are named "<tenant name> - Tenant Overlay", so `--project` with the tenant name would silently create an empty orphan project. `--tenant` matches the exact tenant name and fails if none exists.
+**Customer tenants:** commands that resolve org/project accept `--tenant <name>` instead of `--project <name>`. Use it when the user gives a tenant name: tenant overlay projects are named "<tenant name> - Tenant Overlay", so `--project` with the tenant name would silently create an empty orphan project. `--tenant` matches the exact tenant name and fails if none exists. `sync`, `prune` and `ingest` are the exceptions: they reject `--tenant`; a tenant is a project, so pass `--project <tenant project id>`.
 
 Rerun any command with `--verbose` for full HTTP logs (the Authorization header is always redacted).
 
