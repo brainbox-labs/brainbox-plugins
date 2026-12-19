@@ -36,8 +36,8 @@ Example, a franchise: policies, training and pricing are shared, so they go to b
 
 | Destination | How it is loaded |
 |---|---|
-| base (`<out>/base`) | `brainbox sync <out>/base --project <base project>`, then `brain-ingest`. |
-| tenant (`<out>/tenant/<name>`) | `brainbox sync <out>/tenant/<name> --project <that tenant's project>`, then `brain-ingest`. |
+| base (`<out>/base`) | `brainbox sync <out>/base --project <base project> --analysis-depth none`, then `brain-ingest`. |
+| tenant (`<out>/tenant/<name>`) | `brainbox sync <out>/tenant/<name> --project <that tenant's project> --analysis-depth none`, then `brain-ingest`. |
 | left out | Never loaded. |
 
 `sync` rejects `--tenant`: a tenant is a project, so pass its project. Dry-run before a project exists reports `projectMissing: true`; that is expected, pass the name it will have. TODO-user-confirm: how a tenant project is created and linked to the base brain is not covered by `brainbox sync`, so create tenants in BrainBox first and do not rely on `--project` auto-create.
