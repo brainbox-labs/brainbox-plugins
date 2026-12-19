@@ -27,7 +27,7 @@ Example, a franchise: policies, training and pricing are shared, so they go to b
 2. **Decide.** Show a table (file, proposed destination, note, flags, PII types found) and ask once:
    - What goes in and what stays out.
    - PII: keep, redact or leave out, per type.
-   - "Do you want any information kept in a separate brain per location or end customer?" Trade-off: isolated information can't be combined in an answer with other tenants' information. TODO-user-confirm: exact limitations wording. Only if yes: name the tenants, set each row to base or `tenant:<name>`, and ask per tenant for the company names that must not appear anywhere else (`terms`).
+   - "Do you want any information kept in a separate brain per location or end customer?" Trade-off: information in a tenant is isolated from other tenants. Only if yes: name the tenants, set each row to base or `tenant:<name>`, and ask per tenant for the company names that must not appear anywhere else (`terms`).
    - Each symlink `inventory` lists: follow it or leave it out? Set `symlink_action`; after any `follow`, rerun `inventory`.
    - Reorganize? Only if `inventory` or `signals` reported a signal. Say which fired, show the old to new path table, and on approval set `reorg` to `{approved: true, signals: [...]}` and the new `final.target_path`. `approve` refuses path changes without it.
 3. **Approve and build.** Write the answers into the manifest, run `approve`, then `build`.
@@ -40,6 +40,6 @@ Example, a franchise: policies, training and pricing are shared, so they go to b
 | tenant (`<out>/tenant/<name>`) | `brainbox sync <out>/tenant/<name> --project <that tenant's project> --analysis-depth none`, then `brain-ingest`. |
 | left out | Never loaded. |
 
-`sync` rejects `--tenant`: a tenant is a project, so pass its project. Dry-run before a project exists reports `projectMissing: true`; that is expected, pass the name it will have. TODO-user-confirm: how a tenant project is created and linked to the base brain is not covered by `brainbox sync`, so create tenants in BrainBox first and do not rely on `--project` auto-create.
+`sync` rejects `--tenant`: a tenant is a project, so pass its project. Dry-run before a project exists reports `projectMissing: true`; that is expected, pass the name it will have. A tenant is a project that extends the base brain. It is created by hand in BrainBox, like any project, so check it exists (`brainbox tool list_projects`) before the real sync; never rely on `--project` auto-create.
 
 If the manifest or the output changes after approval, ask again and rerun `approve`, `build` and `verify`.
