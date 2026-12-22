@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+`brain-recall`, `brain-memory` and `brain-dream` mention `update_skill` (replace a wrong skill's body as its next version, with `expectedVersion`; write-scoped keys) and `archive_skill` (reversible; present only when the org turns on agent archive tools, so every skill has a fallback). Activating, rejecting proposals and hard delete stay with people.
+
 ## 0.4.0
 
 New skill `brain-knowledge-prep`: sorts a folder of company files into the customer's shared base brain, with optional isolated tenant brains per location or end customer (base by default), and stops for approval before any upload. A bundled script (`scripts/prep.py`: inventory, signals, approve, build, verify) does the deterministic work: duplicates by hash, junk, media, complex spreadsheets, PII scan, the build and 16 verify checks. The model only proposes base or a tenant and confirms personal notes; the user decides what goes in, how each PII type is handled, and whether to reorganize (offered only when the script finds a reorg signal). It needs CLI 0.22.5 or later to load spreadsheets from a folder. `brain-ingest`: sync reads xlsx, csv and tsv from CLI 0.22.5 (older CLIs ignore them without warning), `brainbox sync` takes `--project <id>` and not `--tenant`, and the path table points messy customer exports at `brain-knowledge-prep`. Symlinks are listed for a decision, never skipped silently; embedded base64 images are replaced with `[image]`; rerunning `inventory` keeps every decision for unchanged files; the hand-off sync uses `--analysis-depth none`.

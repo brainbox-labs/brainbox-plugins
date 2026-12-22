@@ -101,6 +101,8 @@ Skills are curated, versioned procedures: "how specific work gets done here."
 |---|---|
 | `list_skills` | Check before starting any multi-step or procedural task; a curated skill may already describe how the work is done in this project. |
 | `get_skill` | Fetch a skill's full body by name once `list_skills` (or `get_index`'s `skillsCount`) suggests one applies. |
+| `update_skill` | A skill you just used is wrong or out of date: send the corrected full body (`name`, optional `description`, `sources`, `visibility`). It replaces the body as the skill's next version; pass `expectedVersion` from `get_skill` so you do not overwrite a newer edit. Needs a write-scoped key. It is refused for an archived skill and for a skill with a pending proposal: say so to the user instead of retrying. Activating or rejecting proposals stays with a person. |
+| `archive_skill` | Only if your tool list has it (org setting; absent otherwise): hide a skill that is obsolete or duplicated, with a `reason`. Reversible with `restore: true`. If it is missing, `update_skill` with a note, or tell the user. |
 
 A non-zero `skillsCount` in `get_index` is the signal to call `list_skills` before improvising a multi-step task.
 

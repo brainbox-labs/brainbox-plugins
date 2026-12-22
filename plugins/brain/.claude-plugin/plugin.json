@@ -1,7 +1,7 @@
 {
   "name": "brain",
   "displayName": "BrainBox Brain",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Query, set up and feed your company's BrainBox brain: recall from the domain model, traces and wiki; ingest databases and docs; run workflows; score and upgrade.",
   "author": {
     "name": "BrainBox Labs"
