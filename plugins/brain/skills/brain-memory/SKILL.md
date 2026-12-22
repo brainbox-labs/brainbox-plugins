@@ -38,6 +38,7 @@ When two places fit, choose the one a wrong entry hurts least. Trace before wiki
 - Quote the source or cite the trace id next to a claim, so someone can check it.
 - A learning is a sentence or two. Put the detail in a wiki page and link to it.
 - Fix a wrong learning: `create_learning` with `supersedes` to replace it, or `retire_learning` with a reason. Only active learnings can be changed this way; a promoted rule is curated by a human, so say so to the user instead.
+- Fix a wrong skill: `get_skill`, then `update_skill` with the corrected full body and `expectedVersion`. Do not hide a skill because it is wrong; archive one (`archive_skill`, only if your tool list has it) when it is obsolete or duplicated.
 - Do not write down what is visible in the data, or what you did step by step. Do write down what surprised you.
 
 ## Link graph availability
