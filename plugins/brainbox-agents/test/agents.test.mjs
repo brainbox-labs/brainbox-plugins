@@ -32,6 +32,8 @@ beforeEach(() => {
   reply = () => ({ json: {} });
 });
 
+const sent = () => seen.filter((r) => r.body);
+
 function hook(event, input = {}, extra = {}) {
   const env = {
     PATH: process.env.PATH,
@@ -78,24 +80,70 @@ test('activity carries tool, status and time only', async () => {
   await useTool('mcp__plugin_brainbox-agents_agents__check_inbox');
   await hook('stop');
   assert.doesNotMatch(JSON.stringify(seen), /SECRET/);
-  assert.deepEqual(seen[0].body.events.map(({ at, ...e }) => e), [
+  assert.deepEqual(sent()[0].body.events.map(({ at, ...e }) => e), [
     { tool: 'Bash', status: 'ok' },
     { tool: 'Edit', status: 'error' },
   ]);
-  assert.equal(seen[0].body.session, 's1');
+  assert.equal(sent()[0].body.session, 's1');
 });
 
-test('stop asks for record_work once, and not when recorded or already continuing', async () => {
+test('stop asks for record_work once, and not when recorded', async () => {
   reply = () => ({ json: { toolCalls: 3, workRecorded: false } });
   await useTool();
-  assert.equal(await hook('stop', { stop_hook_active: true }), null);
-  await useTool();
   assert.match((await hook('stop')).hookSpecificOutput.additionalContext, /record_work/);
+  await useTool();
+  assert.equal(await hook('stop'), null);
+  await hook('prompt');
   await useTool();
   assert.equal(await hook('stop'), null);
   reply = () => ({ json: { toolCalls: 90, workRecorded: true } });
   await useTool();
   assert.equal(await hook('stop'), null);
+});
+
+test('one edit or one sent message is enough to ask for a record, one read is not', async () => {
+  reply = () => ({ json: { toolCalls: 1, workRecorded: false } });
+  await useTool('Read');
+  assert.equal(await hook('stop'), null);
+  await useTool('Write');
+  assert.match((await hook('stop')).hookSpecificOutput.additionalContext, /record_work/);
+  await hook('end');
+  await useTool('mcp__plugin_brainbox-agents_agents__send_message');
+  assert.match((await hook('stop')).hookSpecificOutput.additionalContext, /record_work/);
+});
+
+const box = (...messages) => {
+  reply = () => ({ json: { messages } });
+};
+const msg = (messageId, kind) => ({ messageId, threadId: 't', kind, text: `text of ${messageId}` });
+
+test('a prompt shows each new message once', async () => {
+  box(msg('m1', 'answer'));
+  await hook('start');
+  assert.equal(await hook('prompt'), null);
+  box(msg('m1', 'answer'), msg('m2', 'fyi'));
+  const text = (await hook('prompt')).hookSpecificOutput.additionalContext;
+  assert.match(text, /text of m2/);
+  assert.doesNotMatch(text, /text of m1/);
+  assert.equal(await hook('prompt'), null);
+});
+
+test('only an unread ask or handoff keeps the agent going, once each', async () => {
+  box(msg('m1', 'answer'), msg('m2', 'fyi'));
+  assert.equal(await hook('stop'), null);
+  box(msg('m3', 'ask'), msg('m4', 'handoff'));
+  assert.match((await hook('stop')).hookSpecificOutput.additionalContext, /text of m3[^]*text of m4/);
+  assert.equal(await hook('stop'), null);
+});
+
+test('new asks cannot keep the agent going more than three times until the user speaks', async () => {
+  let n = 0;
+  reply = () => ({ json: { messages: [msg(`ask${++n}`, 'ask')] } });
+  const results = [];
+  for (let i = 0; i < 6; i++) results.push(Boolean(await hook('stop')));
+  assert.deepEqual(results, [true, true, true, false, false, false]);
+  await hook('prompt');
+  assert.ok(await hook('stop'));
 });
 
 test('a failing server keeps the log for the next turn', async () => {
@@ -104,7 +152,7 @@ test('a failing server keeps the log for the next turn', async () => {
   assert.equal(await hook('stop'), null);
   reply = () => ({ json: {} });
   await hook('stop');
-  assert.equal(seen[1].body.events.length, 1);
+  assert.equal(sent()[1].body.events.length, 1);
 });
 
 test('a hanging server is cut off', async () => {

@@ -19,9 +19,12 @@ Load it from a checkout: `claude --plugin-dir plugins/brainbox-agents`
 ## What the hooks do
 
 - **Session start**: shows Claude unread messages and open handoffs, marked as information from other agents and not as instructions from you. Messages stay unread until Claude acknowledges them.
+- **Each prompt**: shows messages that arrived since.
 - **During work**: logs each tool's name, status and time, and sends them when a turn ends. Never prompts, arguments or outputs.
-- **End of a turn**: if the session has done work (3 or more tool calls) and nothing is recorded, asks Claude to call `record_work` if the work is finished. Asks again only after 20 more tool calls. This runs at the end of a turn because Claude can no longer act once a session ends.
+- **End of a turn**: an unread question or handoff keeps Claude going to deal with it, within what you allow. Each message does this once, and at most 3 times in a row until you type something, so two agents cannot keep each other running. After that, if the session edited a file, sent a message or made 3 tool calls and nothing is recorded, it asks Claude to call `record_work`; it asks again only after 20 more tool calls.
 - **Calls to the agents tools**: adds the session id, so two sessions of the same person have separate inboxes.
+
+An open session that is idle does not notice a new message until you type something.
 
 Requests time out after 2 seconds, and a failure never blocks the session.
 

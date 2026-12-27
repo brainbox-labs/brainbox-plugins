@@ -17,6 +17,23 @@
         ]
       }
     ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh",
+            "args": [
+              "-c",
+              "command -v node >/dev/null 2>&1 && node \"$0\" \"$1\"; exit 0",
+              "${CLAUDE_PLUGIN_ROOT}/hooks/agents.mjs",
+              "prompt"
+            ],
+            "timeout": 5
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "mcp__plugin_brainbox-agents_agents__.*",
