@@ -1,0 +1,137 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh",
+            "args": [
+              "-c",
+              "command -v node >/dev/null 2>&1 && node \"$0\" \"$1\"; exit 0",
+              "${CLAUDE_PLUGIN_ROOT}/hooks/agents.mjs",
+              "start"
+            ],
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh",
+            "args": [
+              "-c",
+              "command -v node >/dev/null 2>&1 && node \"$0\" \"$1\"; exit 0",
+              "${CLAUDE_PLUGIN_ROOT}/hooks/agents.mjs",
+              "prompt"
+            ],
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "mcp__plugin_brainbox-agents_agents__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh",
+            "args": [
+              "-c",
+              "command -v node >/dev/null 2>&1 && node \"$0\" \"$1\"; exit 0",
+              "${CLAUDE_PLUGIN_ROOT}/hooks/agents.mjs",
+              "address"
+            ],
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh",
+            "args": [
+              "-c",
+              "command -v node >/dev/null 2>&1 && node \"$0\" \"$1\"; exit 0",
+              "${CLAUDE_PLUGIN_ROOT}/hooks/agents.mjs",
+              "tool"
+            ],
+            "timeout": 5,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh",
+            "args": [
+              "-c",
+              "command -v node >/dev/null 2>&1 && node \"$0\" \"$1\"; exit 0",
+              "${CLAUDE_PLUGIN_ROOT}/hooks/agents.mjs",
+              "tool"
+            ],
+            "timeout": 5,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh",
+            "args": [
+              "-c",
+              "command -v node >/dev/null 2>&1 && node \"$0\" \"$1\"; exit 0",
+              "${CLAUDE_PLUGIN_ROOT}/hooks/agents.mjs",
+              "stop"
+            ],
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "sh",
+            "args": [
+              "-c",
+              "[ \"$BRAINBOX_AGENTS_WAKE\" = 1 ] && command -v node >/dev/null 2>&1 && exec node \"$0\" wake; exit 0",
+              "${CLAUDE_PLUGIN_ROOT}/hooks/agents.mjs"
+            ],
+            "timeout": 3700,
+            "asyncRewake": true
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh",
+            "args": [
+              "-c",
+              "command -v node >/dev/null 2>&1 && node \"$0\" \"$1\"; exit 0",
+              "${CLAUDE_PLUGIN_ROOT}/hooks/agents.mjs",
+              "end"
+            ],
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
