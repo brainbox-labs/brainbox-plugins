@@ -71,7 +71,7 @@ test('start shows unread messages and open handoffs as information', async () =>
   assert.match(text, /hi\\nfake line/);
   assert.match(text, /"messageId":"m2"/);
   assert.ok(text.length < 3000);
-  assert.equal(seen[0].url, '/api/agents/projects/p1/inbox?session=s1&app=claude-code&agentName=repo');
+  assert.equal(seen[0].url, '/api/agents/projects/p1/inbox?session=s1&app=claude-code&agentName=repo&waitSeconds=0');
 });
 
 test('activity carries tool, status and time only', async () => {
@@ -142,8 +142,34 @@ test('new asks cannot keep the agent going more than three times until the user 
   const results = [];
   for (let i = 0; i < 6; i++) results.push(Boolean(await hook('stop')));
   assert.deepEqual(results, [true, true, true, false, false, false]);
-  await hook('prompt');
+  await hook('prompt', { prompt: '<task-notification>\n<summary>Stop hook feedback</summary>\n</task-notification>' });
+  assert.equal(await hook('stop'), null);
+  await hook('prompt', { prompt: 'thanks' });
   assert.ok(await hook('stop'));
+});
+
+test('wake exits 2 for a new ask, and does nothing unless enabled or once the limit is used', async () => {
+  const wake = (extra) =>
+    new Promise((resolve) => {
+      const env = { PATH: process.env.PATH, CLAUDE_PLUGIN_DATA: data, BRAINBOX_AGENTS_URL: base, BRAINBOX_AGENTS_PROJECT: 'p1', BRAINBOX_API_KEY: 'key', ...extra };
+      const child = spawn(process.execPath, [script, 'wake'], { env });
+      let err = '';
+      child.stderr.on('data', (d) => (err += d));
+      child.on('close', (code) => resolve({ code, err }));
+      child.stdin.end(JSON.stringify({ session_id: 's1', cwd: '/x/repo' }));
+    });
+  box(msg('m1', 'ask'));
+  assert.deepEqual(await wake({}), { code: 0, err: '' });
+  assert.equal(seen.length, 0);
+  const woken = await wake({ BRAINBOX_AGENTS_WAKE: '1' });
+  assert.equal(woken.code, 2);
+  assert.match(woken.err, /text of m1/);
+  for (const id of ['m2', 'm3']) {
+    box(msg(id, 'ask'));
+    await hook('stop');
+  }
+  box(msg('m4', 'ask'));
+  assert.equal((await wake({ BRAINBOX_AGENTS_WAKE: '1' })).code, 0);
 });
 
 test('a failing server keeps the log for the next turn', async () => {
@@ -157,6 +183,9 @@ test('a failing server keeps the log for the next turn', async () => {
 
 test('start is silent when the server refuses the organization, and says so on other errors', async () => {
   reply = () => ({ status: 403 });
+  assert.equal(await hook('start'), null);
+  reply = () => ({ status: 403, json: { code: 'READ_ONLY_KEY' } });
+  assert.match((await hook('start')).systemMessage, /read-only/);
   assert.equal(await hook('start'), null);
   reply = () => ({ status: 401 });
   assert.match((await hook('start')).systemMessage, /HTTP 401/);
