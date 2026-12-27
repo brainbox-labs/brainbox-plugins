@@ -71,7 +71,7 @@ test('start shows unread messages and open handoffs as information', async () =>
   assert.match(text, /hi\\nfake line/);
   assert.match(text, /"messageId":"m2"/);
   assert.ok(text.length < 3000);
-  assert.equal(seen[0].url, '/api/agents/projects/p1/inbox?session=s1&app=claude-code&agentName=repo&waitSeconds=0');
+  assert.equal(seen[0].url, '/api/agents/projects/p1/inbox?session=s1&app=claude-code&agentName=repo');
 });
 
 test('activity carries tool, status and time only', async () => {
