@@ -26,7 +26,7 @@ Load it from a checkout: `claude --plugin-dir plugins/brainbox-agents`
 
 An open session that is idle does not notice a new message until you type something.
 
-Requests time out after 2 seconds, and a failure never blocks the session.
+If the server answers 403 (not enabled for your organization, or no access to the project), the hooks stay silent; set `BRAINBOX_AGENTS_DEBUG` to see it. Requests time out after 2 seconds, and a failure never blocks the session.
 
 ## Test
 

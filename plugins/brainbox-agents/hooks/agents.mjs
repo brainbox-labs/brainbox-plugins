@@ -115,6 +115,7 @@ const events = {
     try {
       box = await inbox(input);
     } catch (e) {
+      if (e.message === 'HTTP 403') throw e; // not enabled for this organization: stay silent
       return { systemMessage: `BrainBox Agents: could not read the inbox (${e.message}). The session is not affected.` };
     }
     const messages = box.messages ?? [];

@@ -155,6 +155,13 @@ test('a failing server keeps the log for the next turn', async () => {
   assert.equal(sent()[1].body.events.length, 1);
 });
 
+test('start is silent when the server refuses the organization, and says so on other errors', async () => {
+  reply = () => ({ status: 403 });
+  assert.equal(await hook('start'), null);
+  reply = () => ({ status: 401 });
+  assert.match((await hook('start')).systemMessage, /HTTP 401/);
+});
+
 test('a hanging server is cut off', async () => {
   reply = () => null;
   const t = Date.now();
