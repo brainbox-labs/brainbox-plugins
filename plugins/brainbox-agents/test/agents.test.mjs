@@ -137,13 +137,8 @@ test('no project means no requests', async () => {
   assert.equal(seen.length, 0);
 });
 
-test('the login token goes only to the server that issued it', async () => {
-  fs.mkdirSync(path.join(data, '.brainbox'));
-  const login = (apiUrl) =>
-    fs.writeFileSync(path.join(data, '.brainbox/credentials.json'), JSON.stringify({ apiUrl, accessToken: 'tok' }));
-  login('https://example.com');
-  assert.deepEqual(await hook('headers', {}, { BRAINBOX_API_KEY: '' }), {});
-  login(base);
-  assert.deepEqual(await hook('headers', {}, { BRAINBOX_API_KEY: '' }), { Authorization: 'Bearer tok' });
-  assert.deepEqual(await hook('headers', {}, { BRAINBOX_AGENTS_URL: 'http://example.com' }), {});
+test('the key is required and never sent over plain http', async () => {
+  assert.match((await hook('start', {}, { BRAINBOX_API_KEY: '' })).systemMessage, /BRAINBOX_API_KEY is not set/);
+  assert.match((await hook('start', {}, { BRAINBOX_AGENTS_URL: 'http://example.com' })).systemMessage, /must be https/);
+  assert.equal(seen.length, 0);
 });

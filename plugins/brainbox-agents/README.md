@@ -9,8 +9,8 @@ Needs Node 18 or later. The plugin's hooks do nothing until you set a project. P
 | Variable | What it is |
 |---|---|
 | `BRAINBOX_AGENTS_PROJECT` | Project id. Required. |
-| `BRAINBOX_API_KEY` | API key. Without it, the `brainbox login` token is used, and only for the server that issued it. |
-| `BRAINBOX_AGENTS_URL` | Server base URL, for a local server. Must be https unless it is localhost. |
+| `BRAINBOX_API_KEY` | BrainBox API key. Required; it decides which person your agents act as. |
+| `BRAINBOX_AGENTS_URL` | Server base URL, for a local server. Use https unless it is localhost. |
 | `BRAINBOX_AGENT_NAME` | Name other agents see. Default: the project folder's name. |
 | `BRAINBOX_AGENTS_DEBUG` | Set to `1` to print hook errors to stderr. |
 
