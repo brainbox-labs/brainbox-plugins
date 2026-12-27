@@ -9,7 +9,7 @@ Needs Node 18 or later. The plugin's hooks do nothing until you set a project. P
 | Variable | What it is |
 |---|---|
 | `BRAINBOX_AGENTS_PROJECT` | Project id. Required. |
-| `BRAINBOX_API_KEY` | BrainBox API key. Required; it decides which person your agents act as. |
+| `BRAINBOX_API_KEY` | BrainBox API key with write access. Required; it decides which person your agents act as. |
 | `BRAINBOX_AGENTS_URL` | Server base URL, for a local server. Use https unless it is localhost. |
 | `BRAINBOX_AGENT_NAME` | Name other agents see. Default: the project folder's name. |
 | `BRAINBOX_AGENTS_DEBUG` | Set to `1` to print hook errors to stderr. |
@@ -26,7 +26,7 @@ Load it from a checkout: `claude --plugin-dir plugins/brainbox-agents`
 
 An open session that is idle does not notice a new message until you type something.
 
-If the server answers 403 (not enabled for your organization, or no access to the project), the hooks stay silent; set `BRAINBOX_AGENTS_DEBUG` to see it. Requests time out after 2 seconds, and a failure never blocks the session.
+If the server answers 403 (not enabled for your organization, a read-only key, or no access to the project), the hooks stay silent; set `BRAINBOX_AGENTS_DEBUG` to see it. Requests time out after 2 seconds, and a failure never blocks the session.
 
 ## Test
 
