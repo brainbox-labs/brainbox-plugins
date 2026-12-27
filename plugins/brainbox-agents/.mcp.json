@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "agents": {
+      "type": "http",
+      "url": "${BRAINBOX_AGENTS_URL:-https://ctx.brainbox-ai.app}/api/agents-mcp",
+      "headersHelper": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/agents.mjs\" headers"
+    }
+  }
+}

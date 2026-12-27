@@ -1,0 +1,11 @@
+{
+  "name": "brainbox-agents",
+  "displayName": "BrainBox Agents",
+  "version": "0.1.0",
+  "description": "Lets Claude Code sessions in one BrainBox project message each other and leave a record of their work. Preview: off until you set a project.",
+  "author": {
+    "name": "BrainBox Labs"
+  },
+  "license": "MIT",
+  "keywords": ["brainbox", "agents", "messaging", "handoff", "mcp", "hooks"]
+}
