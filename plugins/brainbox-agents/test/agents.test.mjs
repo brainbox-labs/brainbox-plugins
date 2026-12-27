@@ -205,6 +205,47 @@ test('end sends what is left and cleans up', async () => {
   assert.deepEqual(fs.readdirSync(path.join(data, 'sessions')), []);
 });
 
+test('an address that drops packets does not hold the hook past its request timeout', async () => {
+  const t = Date.now();
+  const out = await hook('start', {}, { BRAINBOX_AGENTS_URL: 'https://10.255.255.1' });
+  assert.match(out.systemMessage, /could not read the inbox/);
+  assert.ok(Date.now() - t < 4000);
+});
+
+test('prompts cannot lift the hourly cap, and messages between sessions do not count as prompts', async () => {
+  let n = 0;
+  reply = () => ({ json: { messages: [msg(`ask${++n}`, 'ask')] } });
+  let continued = 0;
+  for (let i = 0; i < 5; i++) {
+    await hook('prompt', { prompt: 'scheduled check' });
+    for (let j = 0; j < 4; j++) if (await hook('stop')) continued++;
+  }
+  assert.equal(continued, 10);
+  await hook('end');
+  await hook('start');
+  assert.equal(await hook('stop'), null);
+  fs.rmSync(path.join(data, 'sessions/s1.json'));
+  for (let j = 0; j < 3; j++) assert.ok(await hook('stop'));
+  await hook('prompt', { prompt: '<teammate-message from="x">hi</teammate-message>' });
+  assert.equal(await hook('stop'), null);
+});
+
+test('every field from another agent is shortened, and malformed messages are dropped', async () => {
+  const big = 'x'.repeat(100_000);
+  const bad = { ...msg(big, 'ask') };
+  box({ messageId: 'm1', threadId: big, kind: 'ask', from: { agentId: big, name: big, person: { name: big } }, text: { a: big } }, bad, null);
+  const text = (await hook('start')).hookSpecificOutput.additionalContext;
+  assert.match(text, /Unread messages \(1\)/);
+  assert.ok(text.length < 5000);
+});
+
+test('a long log goes out one batch per turn', async () => {
+  fs.mkdirSync(path.join(data, 'sessions'));
+  fs.writeFileSync(path.join(data, 'sessions/s1.log'), '{"tool":"Bash","status":"ok"}\n'.repeat(250));
+  for (let i = 0; i < 4; i++) await hook('stop');
+  assert.deepEqual(sent().map((r) => r.body.events.length), [100, 100, 50]);
+});
+
 test('address adds the session and keeps the arguments', async () => {
   const out = await hook('address', { tool_input: { text: 'hi', session: 'guess' } });
   assert.deepEqual(out.hookSpecificOutput.updatedInput, {
