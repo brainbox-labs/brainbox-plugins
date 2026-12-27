@@ -92,7 +92,7 @@ const events = {
   async start(input) {
     let inbox;
     try {
-      inbox = await call(`inbox?session=${encodeURIComponent(input.session_id)}`);
+      inbox = await call(`inbox?${new URLSearchParams(labels(input))}`);
     } catch (e) {
       return { systemMessage: `BrainBox Agents: could not read the inbox (${e.message}). The session is not affected.` };
     }
